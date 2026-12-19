@@ -5,7 +5,6 @@
  * Version: 1.0.1
  * Plugin URI: https://freedom-of-assembly.com/
  * Author: Freedom of Assembly
- * Author URI: https://freedom-of-assembly.com/
  * Contact: events@freedom-of-assembly.com
  * Requires at least: 6.4
  * Requires PHP: 8.2
