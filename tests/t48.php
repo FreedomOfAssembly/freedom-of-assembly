@@ -226,6 +226,26 @@ $_GET=[];$_POST=['event_id'=>2];$_REQUEST=['event_id'=>99];
 check47(invoke47('event_id_for_permission_from_request')===2,'POST scope independent of request/cookies');
 $_GET=['event_id'=>1];$_POST=[];
 check47(invoke47('event_id_for_permission_from_request')===1,'GET scope independent of request/cookies');
+$_GET=['event_id'=>['1']];$_POST=[];
+check47(invoke47('event_id_for_permission_from_request')===0,'array event scope denied');
+$_GET=['event_id'=>'-2'];$_POST=[];
+check47(invoke47('event_id_for_permission_from_request')===0,'negative event scope denied');
+$_GET=['event_id'=>'2junk'];$_POST=[];
+check47(invoke47('event_id_for_permission_from_request')===0,'malformed event scope denied');
+$_GET=['invitee_id'=>'5'];$_POST=['invitee_id'=>'6'];
+check47(invoke47('event_id_for_permission_from_request')===0,'conflicting invitee scope denied');
+$_GET=[];$_POST=['invitee_id'=>['5']];
+check47(invoke47('event_id_for_permission_from_request')===0,'array invitee scope denied');
+class ScopeDB50 extends PrivacyDB48 {
+ public $lookups=0;
+ function get_var($q){$this->lookups++;return 2;}
+}
+$wpdb=new ScopeDB50;
+$_GET=[];$_POST=['invitee_id'=>'5'];$_REQUEST=['invitee_id'=>99];
+check47(invoke47('event_id_for_permission_from_request')===2&&$wpdb->lookups===1,'invitee scope from POST only');
+$_POST=[];$_GET=['invitee_id'=>'5'];
+check47(invoke47('event_id_for_permission_from_request')===2&&$wpdb->lookups===2,'invitee scope from GET only');
+$_GET=[];$_POST=[];$_REQUEST=[];
 class QueueDB50 extends MockDB{
  public $acquire=true,$released=0,$draft=true,$throw=false;
  function get_var($q){if(str_contains($q,'GET_LOCK'))return $this->acquire?'1':'0';if(str_contains($q,'RELEASE_LOCK')){$this->released++;return 1;}return 0;}

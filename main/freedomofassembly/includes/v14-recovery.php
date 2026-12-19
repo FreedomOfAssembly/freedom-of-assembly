@@ -124,6 +124,7 @@ trait FreedomOfAssembly_V14_Recovery {
         $admin = current_user_can( self::CAPABILITY );
         $coordinator = current_user_can( self::ATTENDEE_CAPABILITY );
         $allowed = $admin ? array( 'administrator' => 'Administrator Guide', 'coordinator' => 'Coordinator Guide', 'contributor' => 'Contributor Guide' ) : array( ( $coordinator ? 'coordinator' : 'contributor' ) => 'User Guide' );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only guide selection.
         $guide = isset( $_GET['guide'] ) && is_string( $_GET['guide'] ) ? sanitize_key( wp_unslash( $_GET['guide'] ) ) : '';
         if ( ! isset( $allowed[$guide] ) ) { $guide = key( $allowed ); }
         $guide_event_id = $this->active_event_id();

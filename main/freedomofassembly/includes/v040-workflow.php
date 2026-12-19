@@ -20,8 +20,12 @@ trait FreedomOfAssembly_Workflow {
         if(count($paths)>=20) delete_post_meta($page_id,'_foa_old_event_path',$paths[0]);
     }
     public function foa_redirect_old_event_url() {
-        if(!is_404() || !in_array($_SERVER['REQUEST_METHOD']??'',array('GET','HEAD'),true)) return;
-        $path=rtrim((string)wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']??''),PHP_URL_PATH),'/');
+        $method=isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_key(wp_unslash($_SERVER['REQUEST_METHOD'])) : '';
+        if(!is_404() || !in_array($method,array('get','head'),true)) return;
+        if(!isset($_SERVER['REQUEST_URI']) || !is_string($_SERVER['REQUEST_URI'])) return;
+        // Parse the exact path and compare it with stored paths. No request URI is used as a redirect target.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wp_parse_url extracts the path for exact matching; wp_safe_redirect uses a stored permalink.
+        $path=rtrim((string)wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']),PHP_URL_PATH),'/');
         if(!$path) return;
         $ids=get_posts(array('post_type'=>'page','post_status'=>'publish','has_password'=>false,'fields'=>'ids','numberposts'=>2,'meta_key'=>'_foa_old_event_path','meta_value'=>$path));
         if(count($ids)!==1) return; // Never override existing pages or ambiguous old paths.
@@ -29,7 +33,8 @@ trait FreedomOfAssembly_Workflow {
         $url=get_permalink($ids[0]); if(!$url || $path===rtrim((string)wp_parse_url($url,PHP_URL_PATH),'/')) return;
         $args=array();
         if($token=$this->foa_public_manage_token()) $args['foa_manage']=$token;
-        if(isset($_GET['event_id']) && absint($_GET['event_id'])===(int)$e->id) $args['event_id']=(int)$e->id;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect to a verified published event page.
+        if(isset($_GET['event_id']) && is_string($_GET['event_id']) && absint(wp_unslash($_GET['event_id']))===(int)$e->id) $args['event_id']=(int)$e->id;
         $this->public_no_cache();
         wp_safe_redirect(add_query_arg($args,$url),302); exit;
     }
@@ -46,15 +51,18 @@ trait FreedomOfAssembly_Workflow {
         if($steps[$step][2]) $args['foa_tab']=$steps[$step][2];
         return $this->admin_url_for($steps[$step][1],$args);
     }
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only guided navigation.
     private function foa_current_step() { return (isset($_GET['foa_step']) && is_string($_GET['foa_step']) ? sanitize_key(wp_unslash($_GET['foa_step'])) : ''); }
     private function foa_workflow_input() {
         $step=$this->foa_current_step();
         if(isset($this->foa_workflow_steps()[$step])) echo '<input type="hidden" name="foa_guide_step" value="'.esc_attr($step).'">';
     }
     private function foa_next_after_save($id,$args) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects the next URL after a nonce-protected save handler; no mutation.
         $step=(isset($_POST['foa_guide_step']) && is_string($_POST['foa_guide_step']) ? sanitize_key(wp_unslash($_POST['foa_guide_step'])) : '');
         $steps=array_keys($this->foa_workflow_steps()); $i=array_search($step,$steps,true);
         if($i===false) return '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects the next URL after a nonce-protected save handler; no mutation.
         if(!empty($_POST['foa_guide_next']) && isset($steps[$i+1])) return $this->foa_workflow_url($id,$steps[$i+1],$args);
         return $this->foa_workflow_url($id,$step,$args);
     }
@@ -110,6 +118,7 @@ trait FreedomOfAssembly_Workflow {
         exit;
     }
     public function foa_review_page() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview selection in an access-checked admin view.
         $this->require_admin(); $id=absint($_GET['event_id']??0); $e=$this->get_event($id);
         if(!$e || !$this->user_can_access_event(wp_get_current_user(),$id)) wp_die('Event not found.');
         $c=$this->foa_sponsors($e); $policy=$this->admission($id);
@@ -148,11 +157,13 @@ trait FreedomOfAssembly_Workflow {
     public function foa_onboarding_page() {
         if(!current_user_can('manage_options')) wp_die('Access denied');
         $state=get_option('foa_onboarding',array()); $steps=$this->foa_onboarding_steps(); $keys=array_keys($steps);
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only wizard navigation and status.
         $step=sanitize_key($_GET['step']??(!empty($state['complete'])?'installation':($state['step']??'installation'))); if(!isset($steps[$step]))$step='installation';
         $i=array_search($step,$keys,true);
         echo '<div class="wrap foa-onboarding"><h1>Site &amp; company setup</h1><p><a href="'.esc_url($this->safety_url()).'">Privacy &amp; system health</a> · Assign contributors after creating an event. Review export rights, acknowledgment and retention before publishing.</p><p>Set up your workspace at your own pace. You can return to this guide anytime; nothing is published, sent or assigned automatically.</p>';
         if(!empty($state['complete'])) echo '<div class="notice notice-success inline"><p>Initial setup completed. You may revisit any step.</p></div>';
         echo '<progress aria-label="Current setup step" max="'.count($keys).'" value="'.((int)($i+1)).'"></progress><p><a target="_blank" rel="noopener" href="'.esc_url($this->admin_url_for('freedomofassembly-help',['guide'=>'administrator']).'#guide-onboarding').'">Read the setup guide ↗</a></p>';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only wizard navigation and status.
         if(isset($_GET['stored']))echo '<p role="status">Venue library updated.</p>';
         echo '<section class="foa-workflow-card"><strong>Step '.((int)($i+1)).' of '.count($keys).' · '.esc_html($steps[$step]).'</strong><nav class="foa-workflow-steps">';
         foreach($steps as $k=>$label) echo '<a class="button '.($k===$step?'button-primary':'').'" href="'.esc_url($this->foa_onboarding_url($k)).'">'.esc_html($label).(!empty($state['done'][$k])?' ✓':'').'</a>';
@@ -164,6 +175,7 @@ trait FreedomOfAssembly_Workflow {
             foreach(array('dedicated'=>'Dedicated event website / subdomain','integrated'=>'Existing WordPress website') as $k=>$label) echo '<p><label><input type="radio" name="installation" value="'.esc_attr($k).'" '.checked(get_option('gatherflow_installation_type','integrated'),$k,false).'> '.esc_html($label).'</label></p>';
             break;
         case 'brand':
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only wizard navigation and status.
             $brands=get_option('gatherflow_brands',array()); $id=sanitize_key($_GET['brand']??($state['brand']??(array_key_first($brands)??'new'))); $b=$brands[$id]??array();
             echo '<h2>Company identity</h2><p>Choose an existing profile or create another company. Profiles are reusable for future events.</p><p>';
             foreach($brands as $key=>$company) echo '<a class="button '.($key===$id?'button-primary':'').'" href="'.esc_url(add_query_arg('brand',$key,$this->foa_onboarding_url('brand'))).'">'.esc_html($company['name']).'</a> ';

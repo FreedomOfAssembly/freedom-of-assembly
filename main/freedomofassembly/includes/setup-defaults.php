@@ -17,6 +17,7 @@ trait FOA_Setup_Defaults {
     }
     private function venue_editor(){
         $places=$this->library_places();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only venue selection.
         $edit=(isset($_GET['edit_place']) && is_string($_GET['edit_place']) ? sanitize_key(wp_unslash($_GET['edit_place'])) : '');
         $v=$places[$edit]??[];
         $url=$this->foa_onboarding_url('venues');
@@ -40,9 +41,12 @@ trait FOA_Setup_Defaults {
     }
     private function store_place($operation){
         $places=$this->library_places();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
         $key=(isset($_POST['place_id']) && is_string($_POST['place_id']) ? sanitize_key(wp_unslash($_POST['place_id'])) : '');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
         $default=(isset($_POST['default_place']) && is_string($_POST['default_place']) ? sanitize_key(wp_unslash($_POST['default_place'])) : '');
         if($default!==''&&!isset($places[$default]))wp_die('Reload the library and choose a current venue.');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
         $input=isset($_POST['place']) && is_array($_POST['place']) ? wp_unslash($_POST['place']) : [];
         $input=array_filter($input,'is_string');
         $name=sanitize_text_field($input['venue']??'');
@@ -52,6 +56,7 @@ trait FOA_Setup_Defaults {
             unset($places[$key]);
             $default=get_option('foa_default_place','');
             if($default===$key)$default='';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
         }elseif($operation!=='default'&&($name!==''||$operation==='place'||array_filter($input)||isset($_POST['make_default']))){
             if(!$name)wp_die('Enter a venue name. Use Back to return.');
             $address=sanitize_text_field($input['address']??'');
@@ -60,6 +65,7 @@ trait FOA_Setup_Defaults {
             if($maps_embed_url && !preg_match('~^https://(?:www\.|maps\.)?google\.com/maps(?:/|\?)~i',$maps_embed_url))wp_die('Use an HTTPS Google Maps embed URL or leave it blank.');
             $key=$key?:wp_generate_uuid4();
             $places[$key]=['venue'=>$name,'address'=>$address,'maps_url'=>$maps_url,'maps_embed_url'=>$maps_embed_url];
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
             if(isset($_POST['make_default']))$default=$key;
         }
         update_option('foa_places',$places,false);
@@ -90,14 +96,18 @@ trait FOA_Setup_Defaults {
         return array_replace(['mode'=>'rsvp','transfer'=>'no','auto'=>1,'walk'=>0,'note'=>''],(array)get_option('foa_new_policy',[]),['staff'=>[]]);
     }
     private function read_policy(){
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called from nonce-protected event save or onboarding save.
         $mode=isset($_POST['foa_mode']) && is_string($_POST['foa_mode']) ? sanitize_key(wp_unslash($_POST['foa_mode'])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called from nonce-protected event save or onboarding save.
         $transfer=isset($_POST['foa_transfer']) && is_string($_POST['foa_transfer']) ? sanitize_key(wp_unslash($_POST['foa_transfer'])) : '';
         return ['mode'=>isset($this->ticket_labels()[$mode])?$mode:'rsvp',
         'transfer'=>in_array($transfer,['no','yes','approval'],true)?$transfer:'no',
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called from nonce-protected event save or onboarding save.
         'auto'=>isset($_POST['foa_auto']),'walk'=>isset($_POST['foa_walk']),'note'=>sanitize_textarea_field(wp_unslash($_POST['foa_note']??''))];
     }
     private function new_policy($purpose){
         $p=$this->initial_policy();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by the nonce-protected event creation handler.
         $mode=isset($_POST['foa_mode']) && is_string($_POST['foa_mode']) ? sanitize_key(wp_unslash($_POST['foa_mode'])) : '';
         if(isset($this->ticket_labels()[$mode]))$p['mode']=$mode;
         if($purpose!=='rsvp'&&$p['mode']==='ticket')$p['mode']='rsvp';

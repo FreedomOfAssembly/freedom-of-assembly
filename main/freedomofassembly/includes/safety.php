@@ -13,6 +13,7 @@ trait FOA_Safety {
         $private_keys = ['foa_manage','freedomofassembly_manage','gatherflow_manage',
             'freedomofassembly_unsubscribe','gatherflow_unsubscribe','freedomofassembly_event_preview_token',
             'gatherflow_event_preview_token','freedomofassembly_verify','gatherflow_verify','freedomofassembly_subscribe_verify','gatherflow_subscribe_verify'];
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Query parameter names are checked solely to prevent caching private pages.
         if(array_intersect($private_keys,array_keys($_GET))){
             if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
             nocache_headers();
@@ -44,6 +45,7 @@ trait FOA_Safety {
         if(!current_user_can('manage_options'))wp_die('Site administrators only.');
         global $wpdb;
         $events=$this->get_events();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin event selection and status.
         $id=absint($_GET['event_id']??($events[0]->id??0));
         $e=$id?$this->get_event($id):null;
         $legal=$this->legal_settings();
@@ -67,6 +69,7 @@ trait FOA_Safety {
             'Page cache'=>'Exclude registration pages and private links at the host and CDN',
             'Private backups'=>$this->crypto_ready()?'AES-256-GCM available':'OpenSSL AES-GCM required'];
         echo '<div class="wrap foa-safe"><h1>Privacy &amp; system health</h1>';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin event selection and status.
         if(isset($_GET['done']))echo '<div class="notice notice-success"><p>Action completed. Review the activity log below.</p></div>';
         echo '<section><h2>Installation checks</h2><dl>';
         foreach($checks as $k=>$v)echo '<dt>'.esc_html($k).'</dt><dd>'.esc_html($v).'</dd>';

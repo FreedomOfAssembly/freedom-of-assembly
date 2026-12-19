@@ -354,6 +354,7 @@ final class FreedomOfAssembly_Plugin {
     private function migrate_multi_event_state_safely() {
         global $wpdb;
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $event_ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i ORDER BY id ASC", $this->events_table ) );
         if ( empty( $event_ids ) ) {
             $event_id = $this->create_default_event();
@@ -371,6 +372,7 @@ final class FreedomOfAssembly_Plugin {
 
         // Normalize only empty or legacy statuses. Do not alter a deliberate
         // archived/published state or touch the associated WordPress page.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'draft' WHERE status IS NULL OR status = ''", $this->events_table ) );
     }
 
@@ -711,47 +713,83 @@ final class FreedomOfAssembly_Plugin {
         $default_privacy = $legal_settings['privacy_url'];
         $default_reply_to = '';
         $default_reply_name = 'Freedom of Assembly';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_signoff = %s WHERE email_signoff IS NULL OR email_signoff = ''", $this->events_table, $default_signoff ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_legal_footer = %s WHERE email_legal_footer IS NULL OR email_legal_footer = ''", $this->events_table, $default_legal ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET privacy_url = %s WHERE privacy_url IS NULL OR privacy_url = ''", $this->events_table, $default_privacy ) );
         $default_privacy_acknowledgment = 'By submitting this form, you acknowledge that the event organizer will use the information provided to administer this event in accordance with our Privacy Notice.';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET privacy_acknowledgment_text = %s WHERE privacy_acknowledgment_text IS NULL OR privacy_acknowledgment_text = ''", $this->events_table, $default_privacy_acknowledgment ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET privacy_acknowledgment_enabled = 1 WHERE privacy_acknowledgment_enabled IS NULL", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reply_to_email = %s WHERE reply_to_email IS NULL OR reply_to_email = '' OR reply_to_email = 'legacy@example.invalid'", $this->events_table, $default_reply_to ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET notification_to = %s WHERE notification_to = %s", $this->events_table, '', 'legacy@example.invalid' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reply_to_name = %s WHERE reply_to_name IS NULL OR reply_to_name = ''", $this->events_table, $default_reply_name ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_button_text = 'RSVP' WHERE invitation_button_text IS NULL OR invitation_button_text = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_button_text = 'View or change RSVP' WHERE confirmation_button_text IS NULL OR confirmation_button_text = '' OR confirmation_button_text = 'View event website'", $this->events_table ) );
         $default_confirmation_instructions = 'Add the event to your calendar below. Should your plans change, use the View or change RSVP link or contact us at {reply_to_email}.';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_instructions = %s WHERE confirmation_instructions IS NULL OR confirmation_instructions = ''", $this->events_table, $default_confirmation_instructions ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET registration_not_open_message = 'Registration for this event is not yet open.' WHERE registration_not_open_message IS NULL OR registration_not_open_message = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET registration_closed_message = 'Registration for this event has closed. Please contact the event team if you need assistance.' WHERE registration_closed_message IS NULL OR registration_closed_message = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_logo_max_width = 250 WHERE email_logo_max_width IS NULL OR email_logo_max_width < 80", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_button_hover_color = '#008fa8' WHERE email_button_hover_color IS NULL OR email_button_hover_color = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_divider_color = '#d9e1e5' WHERE email_divider_color IS NULL OR email_divider_color = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET details_eyebrow = 'Event details' WHERE details_eyebrow IS NULL", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET details_heading = 'Join us' WHERE details_heading IS NULL", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_kicker = 'Space is limited' WHERE rsvp_kicker IS NULL", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_heading = 'Please confirm your attendance' WHERE rsvp_heading IS NULL", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_intro = 'Use the email address to which your invitation was sent.' WHERE rsvp_intro IS NULL", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_eyebrow_font_size = 12 WHERE hero_eyebrow_font_size IS NULL OR hero_eyebrow_font_size < 8", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_eyebrow_font_weight = 700 WHERE hero_eyebrow_font_weight IS NULL OR hero_eyebrow_font_weight < 100", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_title_font_size = 94 WHERE hero_title_font_size IS NULL OR hero_title_font_size < 30", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_title_mobile_size = 52 WHERE hero_title_mobile_size IS NULL OR hero_title_mobile_size < 24", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_title_font_weight = 400 WHERE hero_title_font_weight IS NULL OR hero_title_font_weight < 100", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_kicker_font_size = 12 WHERE rsvp_kicker_font_size IS NULL OR rsvp_kicker_font_size < 8", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_kicker_font_weight = 700 WHERE rsvp_kicker_font_weight IS NULL OR rsvp_kicker_font_weight < 100", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_heading_font_size = 60 WHERE rsvp_heading_font_size IS NULL OR rsvp_heading_font_size < 24", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_intro_font_size = 18 WHERE rsvp_intro_font_size IS NULL OR rsvp_intro_font_size < 10", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET page_heading_font = 'serif' WHERE page_heading_font IS NULL OR page_heading_font = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET page_body_font = 'sans' WHERE page_body_font IS NULL OR page_body_font = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_heading_font = 'sans' WHERE email_heading_font IS NULL OR email_heading_font = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_body_font = 'sans' WHERE email_body_font IS NULL OR email_body_font = ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_button_font = 'sans' WHERE email_button_font IS NULL OR email_button_font = ''", $this->events_table ) );
     }
 
     private function ensure_reminder_schema() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $event_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $event_columns = is_array( $event_columns ) ? $event_columns : array();
         $event_definitions = array(
@@ -761,9 +799,11 @@ final class FreedomOfAssembly_Plugin {
             'reminder_button_text' => 'varchar(100) NULL',
         );
         foreach ( $event_definitions as $column => $definition ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             if ( ! in_array( $column, $event_columns, true ) ) { $wpdb->query( "ALTER TABLE {$this->events_table} ADD COLUMN {$column} {$definition}" ); }
         }
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $invitee_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->invitees_table ), 0 );
         $invitee_columns = is_array( $invitee_columns ) ? $invitee_columns : array();
         $invitee_definitions = array(
@@ -774,16 +814,22 @@ final class FreedomOfAssembly_Plugin {
             'reminder_last_error'  => 'text NULL',
         );
         foreach ( $invitee_definitions as $column => $definition ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             if ( ! in_array( $column, $invitee_columns, true ) ) { $wpdb->query( "ALTER TABLE {$this->invitees_table} ADD COLUMN {$column} {$definition}" ); }
         }
     }
 
     private function ensure_reminder_defaults() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_subject = %s WHERE reminder_subject IS NULL OR reminder_subject = ''", $this->events_table, 'Reminder: {event_name} — {event_date}' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_heading = %s WHERE reminder_heading IS NULL OR reminder_heading = ''", $this->events_table, 'A reminder about {event_name}' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_body = %s WHERE reminder_body IS NULL OR reminder_body = ''", $this->events_table, 'We look forward to seeing you at {event_name}. Event details are included below. Please use the link provided if you need to review or change your RSVP.' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_button_text = %s WHERE reminder_button_text IS NULL OR reminder_button_text = ''", $this->events_table, 'View or change RSVP' ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reply_to_email = %s WHERE reply_to_email = %s", $this->events_table, '', 'legacy@example.invalid' ) );
 
         $presets = get_option( self::OPTION_CUSTOM_PRESETS, array() );
@@ -814,12 +860,14 @@ final class FreedomOfAssembly_Plugin {
     private function ensure_email_post_button_columns() {
         global $wpdb;
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         if ( ! is_array( $columns ) ) {
             $columns = array();
         }
 
         if ( ! in_array( 'invitation_post_rsvp', $columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD invitation_post_rsvp longtext NULL AFTER invitation_body", $this->events_table ) );
         }
 
@@ -844,10 +892,12 @@ final class FreedomOfAssembly_Plugin {
         );
         foreach ( $feature_columns as $column => $definition ) {
             if ( ! in_array( $column, $columns, true ) ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
                 $wpdb->query( "ALTER TABLE {$this->events_table} ADD {$column} {$definition}" );
             }
         }
         if ( ! in_array( 'confirmation_post_rsvp', $columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD confirmation_post_rsvp longtext NULL AFTER confirmation_body", $this->events_table ) );
         }
     }
@@ -859,6 +909,7 @@ final class FreedomOfAssembly_Plugin {
      */
     private function ensure_email_banner_columns() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $columns = is_array( $columns ) ? $columns : array();
         $definitions = array(
@@ -871,14 +922,21 @@ final class FreedomOfAssembly_Plugin {
         );
         foreach ( $definitions as $column => $definition ) {
             if ( ! in_array( $column, $columns, true ) ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
                 $wpdb->query( "ALTER TABLE {$this->events_table} ADD COLUMN {$column} {$definition}" );
             }
         }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_banner_id = email_banner_id WHERE invitation_banner_id = 0 AND email_banner_id > 0", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_banner_id = email_banner_id WHERE confirmation_banner_id = 0 AND email_banner_id > 0", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_banner_id = email_banner_id WHERE reminder_banner_id = 0 AND email_banner_id > 0", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_banner_alt_text = email_banner_alt_text WHERE (invitation_banner_alt_text IS NULL OR invitation_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_banner_alt_text = email_banner_alt_text WHERE (confirmation_banner_alt_text IS NULL OR confirmation_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''", $this->events_table ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_banner_alt_text = email_banner_alt_text WHERE (reminder_banner_alt_text IS NULL OR reminder_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''", $this->events_table ) );
 
         $presets = get_option( self::OPTION_CUSTOM_PRESETS, array() );
@@ -906,33 +964,44 @@ final class FreedomOfAssembly_Plugin {
      */
     private function ensure_multi_event_columns() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $event_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $event_columns = is_array( $event_columns ) ? $event_columns : array();
         // Fixed schema declarations; every table identifier is passed through %i.
         if ( ! in_array( 'registration_not_open_message', $event_columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD registration_not_open_message text NULL AFTER registration_close", $this->events_table ) );
         }
         if ( ! in_array( 'registration_closed_message', $event_columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD registration_closed_message text NULL AFTER registration_not_open_message", $this->events_table ) );
         }
         if ( ! in_array( 'confirmation_instructions', $event_columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD confirmation_instructions longtext NULL AFTER confirmation_body", $this->events_table ) );
         }
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $invitee_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->invitees_table ), 0 );
         $invitee_columns = is_array( $invitee_columns ) ? $invitee_columns : array();
         if ( ! in_array( 'manage_token', $invitee_columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD manage_token varchar(64) NULL AFTER additional_answers", $this->invitees_table ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD KEY manage_token (manage_token)", $this->invitees_table ) );
         }
         if ( ! in_array( 'unsubscribe_token', $invitee_columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD unsubscribe_token varchar(64) NULL AFTER manage_token", $this->invitees_table ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD KEY unsubscribe_token (unsubscribe_token)", $this->invitees_table ) );
         }
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $response_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->responses_table ), 0 );
         $response_columns = is_array( $response_columns ) ? $response_columns : array();
         if ( ! in_array( 'manage_token', $response_columns, true ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD manage_token varchar(64) NULL AFTER additional_answers", $this->responses_table ) );
         }
     }
@@ -947,6 +1016,7 @@ final class FreedomOfAssembly_Plugin {
     private function migrate_multi_event_state() {
         global $wpdb;
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $event_ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i ORDER BY id ASC", $this->events_table ) );
         if ( empty( $event_ids ) ) {
             $event_id = $this->create_default_event();
@@ -978,6 +1048,7 @@ final class FreedomOfAssembly_Plugin {
                 $status = 'published';
             }
 
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
             $wpdb->update(
                 $this->events_table,
                 array( 'status' => $status, 'updated_at' => current_time( 'mysql' ) ),
@@ -1221,17 +1292,45 @@ final class FreedomOfAssembly_Plugin {
     private function event_id_for_permission_from_request() {
         global $wpdb;
         // Authorization must never depend on request_order or cookies.
-        $get_id = isset($_GET['event_id']) && is_scalar($_GET['event_id']) ? absint($_GET['event_id']) : 0;
-        $post_id = isset($_POST['event_id']) && is_scalar($_POST['event_id']) ? absint($_POST['event_id']) : 0;
-        if (isset($_GET['event_id'], $_POST['event_id']) && (!$get_id || !$post_id || $get_id !== $post_id)) return 0;
-        $event_id = $post_id ?: $get_id;
+        // Reject explicitly malformed or conflicting selectors rather than falling back.
+        $event_id = $this->foa_requested_scope_id('event_id');
+        if ( null === $event_id ) { return 0; }
         if ( $event_id ) { return $event_id; }
-        $invitee_id = isset( $_REQUEST['invitee_id'] ) ? absint( $_REQUEST['invitee_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $invitee_id = $this->foa_requested_scope_id('invitee_id');
+        if ( null === $invitee_id ) { return 0; }
         if ( $invitee_id ) {
-            $event_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM %i WHERE id = %d LIMIT 1", $this->invitees_table, $invitee_id ) );
-            if ( $event_id ) { return $event_id; }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read current ownership from the plugin's invitee table for authorization.
+            return (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM %i WHERE id = %d LIMIT 1", $this->invitees_table, $invitee_id ) );
         }
         return $this->active_event_id();
+    }
+
+    /**
+     * Resolve a scope selector before capability checks. No action is dispatched here.
+     * Returns zero when absent, null for malformed or conflicting identifiers.
+     */
+    private function foa_requested_scope_id( $key ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Select scope for authorization only; mutation handlers verify their own nonce.
+        $present = array_key_exists($key, $_GET) || array_key_exists($key, $_POST);
+        if ( !$present ) { return 0; }
+        $ids = array();
+        $options = array('options'=>array('min_range'=>1));
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Scope selection only; actual handler verifies its nonce.
+        if ( array_key_exists($key, $_GET) ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Scope selector must be a positive integer.
+            if ( !is_string($_GET[$key]) && !is_int($_GET[$key]) ) { return null; }
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validate, rather than rewrite, the requested identifier.
+            $ids[] = filter_var(wp_unslash($_GET[$key]), FILTER_VALIDATE_INT, $options);
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Scope selection only; actual handler verifies its nonce.
+        if ( array_key_exists($key, $_POST) ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Scope selector must be a positive integer.
+            if ( !is_string($_POST[$key]) && !is_int($_POST[$key]) ) { return null; }
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Validate, rather than rewrite, the requested identifier.
+            $ids[] = filter_var(wp_unslash($_POST[$key]), FILTER_VALIDATE_INT, $options);
+        }
+        if ( in_array(false, $ids, true) || (count($ids) === 2 && $ids[0] !== $ids[1]) ) { return null; }
+        return $ids[0];
     }
 
     private function allowed_event_roles_for_actor( $actor = null ) {
@@ -1672,6 +1771,7 @@ final class FreedomOfAssembly_Plugin {
 
     private function ensure_visual_background_columns() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $definitions = array(
             'hero_background_mode'       => "varchar(20) NOT NULL DEFAULT 'slideshow'",
@@ -1688,6 +1788,7 @@ final class FreedomOfAssembly_Plugin {
         );
         foreach ( $definitions as $column => $definition ) {
             if ( ! in_array( $column, $columns, true ) ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
                 $wpdb->query( "ALTER TABLE {$this->events_table} ADD COLUMN {$column} {$definition}" );
             }
         }
@@ -2432,7 +2533,9 @@ final class FreedomOfAssembly_Plugin {
         return strtr((string)$value,$tokens);
     }
     private function foa_public_manage_token() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only bearer token extraction; downstream token authorization remains required.
         $new=is_string($_GET['foa_manage']??null)?sanitize_text_field(wp_unslash($_GET['foa_manage'])):'';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only bearer token extraction; downstream token authorization remains required.
         $old=is_string($_GET['freedomofassembly_manage']??null)?sanitize_text_field(wp_unslash($_GET['freedomofassembly_manage'])):'';
         return $new && $old && $new!==$old?'':($new?:$old);
     }
@@ -3116,6 +3219,7 @@ final class FreedomOfAssembly_Plugin {
     }
 
     private function preview_event_from_request( $event ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview selection; preview proof and ownership checked separately.
         $token = isset( $_GET['freedomofassembly_event_preview_token'] ) ? sanitize_key( wp_unslash( $_GET['freedomofassembly_event_preview_token'] ) ) : '';
         if ( ! $token || ! is_user_logged_in() || ! current_user_can( self::CAPABILITY ) || !$this->user_can_access_event(wp_get_current_user(),$event->id) ) {
             return array( $event, false, 'lookup' );
@@ -3598,7 +3702,9 @@ final class FreedomOfAssembly_Plugin {
             wp_send_json_error( array( 'message' => 'Too many attempts. Please wait a few minutes and try again.' ), 429 );
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $event_id = isset( $_POST['event_id'] ) && is_string( $_POST['event_id'] ) ? absint( wp_unslash( $_POST['event_id'] ) ) : 0;
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $email = isset( $_POST['email'] ) && is_string( $_POST['email'] ) ? $this->normalize_email( wp_unslash( $_POST['email'] ) ) : '';
         $event = $this->get_event( $event_id );
         if ( ! $event || 'published' !== $event->status ) { wp_send_json_error( array( 'message' => $this->alpha_event_status_message( $event ) ) ); }
@@ -3622,6 +3728,7 @@ final class FreedomOfAssembly_Plugin {
         }
         $full=$this->foa_open_rsvp($event) && $this->wl_blocked($event,$email);
         $waiting=$this->wl_active($event) && $this->wl_blocked($event);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         if(!empty($_POST['foa_wait'])){
             if(!$waiting)wp_send_json_success(['verificationRequired'=>true,'message'=>'Waitlist unavailable. Reload the event page to check registration.']);
             if(!$invitee || ($invitee->active && $invitee->rsvp_status!=='attending'))$this->wl_request($event,$email);
@@ -3650,7 +3757,9 @@ final class FreedomOfAssembly_Plugin {
 
     public function ajax_manage_invitee() {
         $this->verify_public_nonce();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $event_id = isset( $_POST['event_id'] ) && is_string( $_POST['event_id'] ) ? absint( wp_unslash( $_POST['event_id'] ) ) : 0;
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $manage_token = isset( $_POST['manage_token'] ) && is_string( $_POST['manage_token'] ) ? sanitize_text_field( wp_unslash( $_POST['manage_token'] ) ) : '';
         $event = $this->get_event( $event_id );
         if ( ! $event || 'published' !== $event->status || ! $manage_token ) {
@@ -3720,13 +3829,20 @@ final class FreedomOfAssembly_Plugin {
 
     public function ajax_submit_rsvp() {
         $this->verify_public_nonce();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $event_id = isset( $_POST['event_id'] ) && is_string( $_POST['event_id'] ) ? absint( wp_unslash( $_POST['event_id'] ) ) : 0;
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $token = isset( $_POST['invitee_token'] ) && is_string( $_POST['invitee_token'] ) ? sanitize_text_field( wp_unslash( $_POST['invitee_token'] ) ) : '';
         $invitee_id = $token ? absint( get_transient( 'gatherflow_invitee_token_' . $token ) ) : 0;
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $status = isset( $_POST['rsvp_status'] ) && is_string( $_POST['rsvp_status'] ) ? sanitize_key( wp_unslash( $_POST['rsvp_status'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $first_name = isset( $_POST['first_name'] ) && is_string( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( $_POST['first_name'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $last_name = isset( $_POST['last_name'] ) && is_string( $_POST['last_name'] ) ? sanitize_text_field( wp_unslash( $_POST['last_name'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $organization = isset( $_POST['organization'] ) && is_string( $_POST['organization'] ) ? sanitize_text_field( wp_unslash( $_POST['organization'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $additional_raw = isset( $_POST['additional'] ) && is_array( $_POST['additional'] ) ? wp_unslash( $_POST['additional'] ) : array();
 
         if ( ! $invitee_id ) { $this->public_session_expired(); }
@@ -3779,6 +3895,7 @@ final class FreedomOfAssembly_Plugin {
             }
         }
         $ack48=$this->safety_policy($event_id)['ack'];
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         if($ack48 && empty($_POST['foa_acknowledge'])){
             $this->foa_event_unlock($lock);wp_send_json_error(['message'=>'Please acknowledge the privacy notice before submitting.']);
         }
@@ -3863,14 +3980,22 @@ final class FreedomOfAssembly_Plugin {
 
     public function ajax_submit_referral() {
         $this->verify_public_nonce();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $event_id = absint( $_POST['event_id'] ?? 0 );
-        $token = sanitize_text_field( wp_unslash( $_POST['invitee_token'] ?? '' ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
+        $token = (isset($_POST['invitee_token']) && is_string($_POST['invitee_token']) ? sanitize_text_field(wp_unslash($_POST['invitee_token'])) : '');
         $source_invitee_id = $token ? absint( get_transient( 'gatherflow_invitee_token_' . $token ) ) : 0;
-        $first_name = sanitize_text_field( wp_unslash( $_POST['referral_first_name'] ?? '' ) );
-        $last_name = sanitize_text_field( wp_unslash( $_POST['referral_last_name'] ?? '' ) );
-        $organization = sanitize_text_field( wp_unslash( $_POST['referral_organization'] ?? '' ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
+        $first_name = (isset($_POST['referral_first_name']) && is_string($_POST['referral_first_name']) ? sanitize_text_field(wp_unslash($_POST['referral_first_name'])) : '');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
+        $last_name = (isset($_POST['referral_last_name']) && is_string($_POST['referral_last_name']) ? sanitize_text_field(wp_unslash($_POST['referral_last_name'])) : '');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
+        $organization = (isset($_POST['referral_organization']) && is_string($_POST['referral_organization']) ? sanitize_text_field(wp_unslash($_POST['referral_organization'])) : '');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $email = $this->normalize_email( isset($_POST['referral_email']) && is_string($_POST['referral_email']) ? wp_unslash($_POST['referral_email']) : '' );
-        $referral_reason = sanitize_textarea_field( wp_unslash( $_POST['referral_reason'] ?? '' ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
+        $referral_reason = (isset($_POST['referral_reason']) && is_string($_POST['referral_reason']) ? sanitize_textarea_field(wp_unslash($_POST['referral_reason'])) : '');
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public AJAX nonce verified by verify_public_nonce() before request processing.
         $acknowledged = ! empty( $_POST['business_purpose_acknowledged'] );
         if ( ! $source_invitee_id ) { $this->public_session_expired(); }
         if ( ! $first_name || ! $last_name || ! $organization || ! is_email( $email ) ) {
@@ -4740,7 +4865,9 @@ final class FreedomOfAssembly_Plugin {
             }
             return;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only event navigation, not a form submission.
         if($event_id && $this->foa_event_context_page((isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '')) && $this->user_can_access_event(wp_get_current_user(),$event_id)) return;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only event navigation, not a form submission.
         echo '<form method="get" class="freedomofassembly-event-selector foa-event-switcher"><input type="hidden" name="page" value="' . esc_attr( isset( $_GET['page'] ) ? sanitize_key( $_GET['page'] ) : 'freedomofassembly' ) . '"><label for="freedomofassembly-event-select">Current event</label><select id="freedomofassembly-event-select" name="event_id" onchange="this.form.submit()">';
         foreach ( $events as $event ) {
             $suffix = 'archived' === $event->status ? ' — Archived' : ( 'published' === $event->status ? ' — Published' : ' — Draft' );
@@ -4943,7 +5070,9 @@ final class FreedomOfAssembly_Plugin {
             update_user_meta( get_current_user_id(), self::USER_META_ACTIVE_EVENT, $event_id );
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only confirmation dialog selection; action has a separate nonce.
         $confirm_action   = isset( $_GET['freedomofassembly_confirm'] ) ? sanitize_key( wp_unslash( $_GET['freedomofassembly_confirm'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only confirmation dialog selection; action has a separate nonce.
         $confirm_event_id = isset( $_GET['confirm_event_id'] ) ? absint( $_GET['confirm_event_id'] ) : 0;
         $confirm_event    = $confirm_event_id && $this->user_can_access_event(wp_get_current_user(),$confirm_event_id) ? $this->get_event( $confirm_event_id ) : null;
         ?>
@@ -5678,11 +5807,17 @@ final class FreedomOfAssembly_Plugin {
         $contributor_invited_by_email = 'event_contributor' === $current_event_access ? ( $current_source_contact['email'] ?? '' ) : '';
         $pending_nominations = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND referral_type = 'nominate' AND status = 'pending' ORDER BY created_at ASC, id ASC", $this->referrals_table, $event_id ) );
         $pending_nominations = array_values( array_filter( (array) $pending_nominations, function( $referral ) { return $this->can_review_nomination( $referral ); } ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $requested_nomination_id = absint( $_GET['nomination_id'] ?? 0 );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $status = isset( $_GET['status'] ) && is_string( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $invite_status = isset( $_GET['invite_status'] ) && is_string( $_GET['invite_status'] ) ? sanitize_key( wp_unslash( $_GET['invite_status'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $reminder_status = isset( $_GET['reminder_status'] ) && is_string( $_GET['reminder_status'] ) ? sanitize_key( wp_unslash( $_GET['reminder_status'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $search = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $host = isset( $_GET['host'] ) && is_string( $_GET['host'] ) ? sanitize_text_field( wp_unslash( $_GET['host'] ) ) : '';
 
         $where = array( 'event_id = %d', 'active = 1' );
@@ -5718,7 +5853,9 @@ final class FreedomOfAssembly_Plugin {
             $where[] = 'invited_by LIKE %s';
             $where_args[] = '%' . $wpdb->esc_like( $host ) . '%';
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $orderby = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'name';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $order   = isset( $_GET['order'] ) && is_string( $_GET['order'] ) && 'desc' === strtolower( sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) ? 'DESC' : 'ASC';
         $sortable_columns = array(
             'name'              => "COALESCE(NULLIF(updated_last_name, ''), last_name)",
@@ -5739,11 +5876,13 @@ final class FreedomOfAssembly_Plugin {
         $secondary_order  = 'name' === $orderby ? ", COALESCE(NULLIF(updated_first_name, ''), first_name) {$order}" : ', last_name ASC, first_name ASC';
         // Display pagination only: exports and write handlers retain their existing scope.
         $page_sizes = array( 25, 50, 100, 250, 1000 );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $requested_size = isset( $_GET['freedomofassembly_rows'] ) ? absint( $_GET['freedomofassembly_rows'] ) : 0;
         $page_size = in_array( $requested_size, $page_sizes, true ) ? $requested_size : 50;
         $where_sql = implode( ' AND ', $where );
         $total_rows = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where_sql}", array_merge( array( $this->invitees_table ), $where_args ) ) );
         $total_pages = max( 1, (int) ceil( $total_rows / $page_size ) );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filters in an access-checked admin view.
         $list_page = min( $total_pages, max( 1, absint( $_GET['freedomofassembly_list_page'] ?? 1 ) ) );
         $offset = ( $list_page - 1 ) * $page_size;
         // WHERE fragments and sort expressions originate solely from the fixed options above.
@@ -6223,6 +6362,7 @@ final class FreedomOfAssembly_Plugin {
     public function admin_suppressions() {
         $this->require_admin();
         global $wpdb;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter in an access-checked admin view.
         $search = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
         if ( $search ) {
             $like = '%' . $wpdb->esc_like( $search ) . '%';
@@ -6666,9 +6806,13 @@ final class FreedomOfAssembly_Plugin {
     public function admin_reports() {
         $this->require_export_access();
         $event_id = $this->active_event_id();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only report filters in an access-checked admin view.
         $status = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : 'all';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only report filters in an access-checked admin view.
         $invite_status = isset( $_GET['invite_status'] ) ? sanitize_key( $_GET['invite_status'] ) : 'all';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only report filters in an access-checked admin view.
         $host = isset( $_GET['host'] ) ? sanitize_text_field( wp_unslash( $_GET['host'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only report filters in an access-checked admin view.
         $search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
         if ( ! in_array( $status, array( 'all', 'attending', 'not_attending', 'no_response' ), true ) ) {
             $status = 'all';
@@ -7349,6 +7493,7 @@ final class FreedomOfAssembly_Plugin {
      */
     private function migrate_event_pages_to_footer_template() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned schema or default-data migration; requires current database state, not cached rows.
         $page_ids = $wpdb->get_col( $wpdb->prepare( "SELECT page_id FROM %i WHERE page_id IS NOT NULL AND page_id > 0", $this->events_table ) );
         foreach ( (array) $page_ids as $page_id ) {
             $page_id = absint( $page_id );

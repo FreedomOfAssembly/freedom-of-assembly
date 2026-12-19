@@ -50,12 +50,17 @@ trait FOA_Waitlist {
         echo '</fieldset>';
     }
     private function wl_settings($id){
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
         if(empty($_POST['wl_present']))return;
         $this->wl_refresh($id);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
         update_option('foa_wait_cfg_'.$id,['enabled'=>isset($_POST['wl_enable'])?1:0,'hours'=>max(1,min(168,(int)(isset($_POST['wl_hours']) && is_scalar($_POST['wl_hours']) && is_numeric($_POST['wl_hours']) ? wp_unslash($_POST['wl_hours']) : 24)))],false);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
         if(!empty($_POST['wl_remove']) || !empty($_POST['wl_retry'])){
             $rows=$this->wl_rows($id);
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
             if(!empty($_POST['wl_retry']))foreach($rows as $a=>$r)$rows[$a]['tries']=0;
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
             foreach($rows as $a=>$r)if(in_array($r['id'],(array)($_POST['wl_remove']??[]),true))unset($rows[$a]);
             $this->wl_save($id,$rows);
         }

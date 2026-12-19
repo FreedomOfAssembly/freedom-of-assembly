@@ -35,13 +35,18 @@ trait FreedomOfAssembly_Workspace {
   );
  }
  private function foa_continue_destination($event_id,$default,$args=array()){
+  // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects an authorized destination after the nonce-protected save; no mutation.
   $next=sanitize_key(wp_unslash($_POST['foa_continue_page']??''));
+  // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects an authorized destination after the nonce-protected save; no mutation.
   $next_event=absint($_POST['foa_continue_event']??$event_id)?:$event_id;
+  // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects an authorized destination after the nonce-protected save; no mutation.
   $tab=sanitize_key(wp_unslash($_POST['foa_settings_tab']??'details'));
   foreach($this->foa_nav_groups() as $links){
+   // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects an authorized destination after the nonce-protected save; no mutation.
    if(isset($links[$next]) && current_user_can($links[$next][1]) && $this->get_event($next_event) && $this->user_can_access_event(wp_get_current_user(),$next_event)) { $step=(isset($_POST['foa_continue_step']) && is_string($_POST['foa_continue_step']) ? sanitize_key(wp_unslash($_POST['foa_continue_step'])) : ''); $steps=$this->foa_workflow_steps(); if(isset($steps[$step])&&$steps[$step][1]===$next) return $this->foa_workflow_url($next_event,$step,$args); if($next==='freedomofassembly-event' && in_array($tab,array('details','design','registration'),true)) $args['foa_tab']=$tab; return $this->admin_url_for($next,array_merge($args,array('event_id'=>$next_event))); }
   }
   $guided=$this->foa_next_after_save($event_id,$args); if($guided) return $guided;
+  // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Selects an authorized destination after the nonce-protected save; no mutation.
   if($default==='freedomofassembly-event'){ $tab=sanitize_key(wp_unslash($_POST['foa_settings_tab']??'details')); if(in_array($tab,array('details','design','registration'),true)) $args['foa_tab']=$tab; }
   return $this->admin_url_for($default,array_merge($args,array('event_id'=>$event_id)));
  }
@@ -79,6 +84,7 @@ trait FreedomOfAssembly_Workspace {
   return in_array($page,array('freedomofassembly-event','freedomofassembly-invitees','foa-sponsors','freedomofassembly-emails','freedomofassembly-reminders','freedomofassembly-reports','foa-review'),true);
  }
  public function foa_workspace_nav(){
+  // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation selection.
   $page=(isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''); $groups=$this->foa_nav_groups(); $active=''; foreach($groups as $label=>$links) if(isset($links[$page]))$active=$label; if(!$active||!current_user_can(self::VIEW_CAPABILITY))return;
   $event=$this->active_event_id(); $context=$this->foa_event_context_page($page); $e=$context&&$event?$this->get_event($event):null;
   if($e && !$this->user_can_access_event(wp_get_current_user(),$event)) $e=null;
@@ -104,6 +110,7 @@ trait FreedomOfAssembly_Workspace {
     if(current_user_can(self::CAPABILITY)) foreach($steps as $step=>$name){
       $guided=$this->foa_current_step();
       $url=isset($this->foa_workflow_steps()[$guided])?$this->foa_workflow_url($event,$step):$this->admin_url_for('freedomofassembly-event',array('event_id'=>$event,'foa_tab'=>$step));
+      // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation selection.
       $selected=$page==='freedomofassembly-event' && (($guided==='template'?'design':(isset($_GET['foa_tab']) && is_string($_GET['foa_tab']) ? sanitize_key(wp_unslash($_GET['foa_tab'])) : 'details'))===$step);
       echo '<a data-foa-context-tab="'.esc_attr($step).'" '.($selected?'aria-current="page"':'').' href="'.esc_url($url).'">'.esc_html($name).'</a>';
     }

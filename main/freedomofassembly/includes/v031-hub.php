@@ -24,7 +24,9 @@ trait FreedomOfAssembly_Hub {
     }
     private function save_hub_display(){
         $prefs=[];
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foa_hub_save() or foa_onboarding_save(), both checking their admin nonce and capability.
         foreach(['desktop'=>6,'tablet'=>4,'mobile'=>3] as $k=>$v) $prefs[$k]=min(100,absint(isset($_POST[$k])&&is_string($_POST[$k])?wp_unslash($_POST[$k]):$v));
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foa_hub_save() or foa_onboarding_save(), both checking their admin nonce and capability.
         foreach(['group','monday','agenda'] as $k) $prefs[$k]=isset($_POST[$k])?1:0;
         update_option('foa_hub_display',$prefs,false);
     }
@@ -51,6 +53,7 @@ trait FreedomOfAssembly_Hub {
         if(!current_user_can('manage_options')) wp_die('Access denied');
         $ids=get_option('foa_hub_listed',array());
         echo '<div class="wrap foa-hub-admin"><h1>Events Hub</h1><nav class="foa-section-links" aria-label="Hub settings sections"><a href="#foa-hub-builder">Embed shortcode</a><a href="#foa-hub-defaults">Display defaults</a><a href="#foa-hub-listings">Choose events</a><a href="#foa-hub-preview">Saved preview</a></nav><p>Display event listings on any WordPress page using a Shortcode block or your page builder’s shortcode module. Leave the shortcode off for a basic landing page. Only explicitly listed, published events with public, non-password-protected WordPress pages appear. Unlisted does not mean private; registration eligibility is separate.</p>';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice.
         if(isset($_GET['saved'])) echo '<div class="notice notice-success"><p>Saved. Purge page caches after changing listings.</p></div>';
         echo '<section class="foa-workflow-card" id="foa-hub-builder"><h2>Embed shortcode</h2><div class="foa-fields"><p><label>Layout<select id="foa-hub-build-layout">';
         foreach(array('events'=>'Site default','calendar'=>'Calendar','cards'=>'Cards','list'=>'List') as $k=>$v) echo '<option value="'.esc_attr($k).'">'.esc_html($v).'</option>';

@@ -13,14 +13,21 @@ trait FreedomOfAssembly_Foundation {
         return sanitize_hex_color($value);
     }
     private function foa_save_brand_profile() {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             $brands=get_option('gatherflow_brands',array()); $id=(isset($_POST['brand_id']) && is_string($_POST['brand_id']) ? sanitize_key(wp_unslash($_POST['brand_id'])) : '');
             if(!$id || !isset($brands[$id])) $id=wp_generate_uuid4();
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             $b=array(); foreach(array('name','reply_name') as $f) $b[$f]=sanitize_text_field(wp_unslash($_POST[$f]??''));
             if(!$b['name']) wp_die('Company name required.');
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             foreach(array('website','linkedin','facebook','instagram','youtube','x','privacy') as $f) $b[$f]=esc_url_raw(wp_unslash($_POST[$f]??''),array('http','https'));
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             $b['social_web']=!empty($_POST['social_web']); $b['social_email']=!empty($_POST['social_email']);
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             $b['reply_email']=sanitize_email(wp_unslash($_POST['reply_email']??''));
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             foreach(array('logo','reverse_logo') as $f) { $v=absint($_POST[$f]??0); $b[$f]=wp_attachment_is_image($v)?$v:0; }
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called by foundation_save() or foa_onboarding_save(), both checking their admin nonce and capability.
             $base=$this->foundation_palettes()['corporate']; foreach(array_merge($this->foundation_fields(),array('dark','light_text')) as $i=>$f) { $b['colors'][$f]=$this->foundation_color(sanitize_text_field(isset($_POST['colors'][$f]) && is_string($_POST['colors'][$f]) ? wp_unslash($_POST['colors'][$f]) : '')) ?: ($base[$i]??($f==='dark'?'#193b60':'#ffffff')); }
             $brands[$id]=$b; update_option('gatherflow_brands',$brands,false); return $id;
     }
@@ -65,8 +72,10 @@ trait FreedomOfAssembly_Foundation {
     }
     public function foundation_page() {
         if(!current_user_can('manage_options')) wp_die('Access denied');
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only brand selection and status.
         $brands=get_option('gatherflow_brands',array()); $id=sanitize_key($_GET['brand']??(array_key_first($brands)??'')); $b=$brands[$id]??array();
         echo '<div class="wrap foa-foundation"><h1>Company branding</h1><nav class="foa-section-links" aria-label="Brand settings sections"><a href="#foa-brand-profiles">Companies</a><a href="#foa-apply-brand">Apply branding</a><a href="#foa-installation-preferences">Installation</a><a href="#foa-email-health">Email health</a></nav>';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only brand selection and status.
         if(isset($_GET['saved'])) echo '<div class="notice notice-success"><p>Saved.</p></div>';
         echo '<section class="foa-workflow-card" id="foa-brand-profiles"><div class="foa-workflow-head"><h2>Company profiles</h2><a class="button button-primary" href="'.esc_url(admin_url('admin.php?page=freedomofassembly-foundation&brand=new')).'">+ Add company</a></div><p>Select a saved company to edit its branding, or create a new profile.</p><div class="foa-brand-grid">';
         foreach($brands as $key=>$brand) {

@@ -60,7 +60,9 @@ trait FreedomOfAssembly_V143_Invitee_Edit {
     }
 
     private function invitee_edit_text( $key ) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only used after handle_update_invitee() checks the invitee-specific admin nonce.
         if ( ! isset( $_POST[$key] ) || ! is_string( $_POST[$key] ) ) { return null; }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only used after handle_update_invitee() checks the invitee-specific admin nonce.
         return wp_unslash( $_POST[$key] );
     }
 
