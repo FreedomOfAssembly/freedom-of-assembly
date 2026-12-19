@@ -195,7 +195,7 @@ $m=new ReflectionMethod($plugin,'foa_write_row');
 $m->invoke(null,$fp,['=12',' +123','@test',"-1",'name, "test"','ñ','a\\','https://example.org']);
 rewind($fp);
 check47(fgetcsv($fp,0,',','"','')===["'=12","' +123","'@test","'-1",'name, "test"','ñ','a\\','https://example.org'],'CSV protection and round trip');
-check47(str_contains($html,'1.0.0')&&str_contains($html,'Cron trigger'),'health details');
+check47(str_contains($html,'Freedom of Assembly '.FreedomOfAssembly_Plugin::VERSION)&&str_contains($html,'Cron trigger'),'health details');
 
 $_GET=['event_id'=>1];$_POST=['event_id'=>2];$_REQUEST=['event_id'=>1];
 check47(invoke47('event_id_for_permission_from_request')===0,'conflicting event IDs denied');
