@@ -52,7 +52,7 @@ Open the searchable User Guide inside the plugin or visit https://freedom-of-ass
 
 == Screenshots ==
 
-1. Event dashboard — manage published and draft events and review key event metrics.
+1. Event dashboard — manage published and draft events; select a summary card to filter upcoming, draft or at-capacity events.
 2. Guided event setup — select a preset template and apply company branding.
 3. Branded event page — a responsive public-facing invitation with event information.
 4. Events Hub calendar — browse events by month.
@@ -66,6 +66,7 @@ Open the searchable User Guide inside the plugin or visit https://freedom-of-ass
 
 == Changelog ==
 = 1.0.1 =
+* Dashboard summary shortcuts and an At capacity event filter.
 * Submission-readiness improvements: contextual escaping, prepared SQL for selected queries, input validation, and directory metadata.
 
 = 1.0.0 =

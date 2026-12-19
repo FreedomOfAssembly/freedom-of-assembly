@@ -1,6 +1,6 @@
 # Freedom of Assembly 1.0.1 — validation candidate
 
-Compliance-remediation candidate. Contextual escaping, selected SQL preparation, malformed-input guards, temporary file cleanup, CSV stream handling, nonce-protected form output, standalone ticket and preview assets, and WordPress.org metadata have been revised. No schema changes or new features are planned. This candidate has not passed a fresh PHP or Plugin Check run; do not install or publish ahead of validation.
+Compliance-remediation candidate. Contextual escaping, selected SQL preparation, malformed-input guards, temporary file cleanup, CSV stream handling, nonce-protected form output, standalone ticket and preview assets, and WordPress.org metadata have been revised. Adds interactive dashboard summary shortcuts and an At capacity filter using the existing summary counts and registration badges. No PHP or database schema changes were made for the dashboard update. The preceding compliance commit passed the GitHub PHP/JavaScript matrix and repository-category Plugin Check; rerun both workflows for this updated candidate before publishing.
 
 # Freedom of Assembly 1.0.0
 
@@ -14,4 +14,4 @@ Feature-frozen v1.0.0 public distribution, following owner acceptance of the ins
 
 Public packaging includes documented artwork provenance and generic organizer links in place of social platform symbols.
 
-Local regression tests are not a substitute for clean-site installation, real delivery, database and access validation. No public repository or WordPress.org listing has yet been published.
+Local regression tests are not a substitute for clean-site installation, real delivery, database and access validation. The project source and v1.0.0 release are available on GitHub; the WordPress.org listing is pending submission and review.
