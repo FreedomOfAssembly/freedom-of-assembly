@@ -5,7 +5,16 @@ error_reporting(E_ALL);
 set_error_handler(function($severity,$message,$file,$line){throw new ErrorException($message,0,$severity,$file,$line);});
 class MockDB {
  public $prefix='wp_',$last_error='';
- function prepare($query,...$args){return $query;}
+ function prepare($query,...$args){
+  if(count($args)===1&&is_array($args[0]))$args=$args[0];
+  $index=0;
+  return preg_replace_callback('/%%|%[idsf]/',function($m)use(&$index,$args){
+   if($m[0]==='%%')return $m[0];
+   $value=$args[$index++]??null;
+   // The stub does not execute SQL. Resolve only table identifiers so the existing fixture routing works.
+   return $m[0]==='%i'?(string)$value:$m[0];
+  },$query);
+ }
  function get_var($query){return str_contains($query,'SELECT COUNT(*) FROM wp_gatherflow_events WHERE slug')?0:1;}
  function get_row($query){global $published;if(str_contains($query,'COUNT(*) AS total'))return (object)['total'=>7,'sent'=>0,'queued'=>0,'unsent'=>7,'failed'=>0];return $published;}
  function get_results($query){global $published,$draft;if(str_contains($query,'SELECT * FROM wp_gatherflow_events'))return [$published,$draft];if(str_contains($query,'SELECT * FROM wp_gatherflow_invitees'))return [(object)['updated_first_name'=>'','first_name'=>'Synthetic','updated_last_name'=>'','last_name'=>'Guest','updated_organization'=>'','organization'=>'Test company','invited_by'=>'[]','data_change_flag'=>0,'multiple_host_flag'=>0,'conflict_flag'=>0,'email'=>'test@example.test','response_at'=>'','rsvp_status'=>'attending','invitation_attempts'=>0]];return [(object)['event_id'=>1,'rsvp_status'=>'attending','total'=>5],(object)['event_id'=>1,'rsvp_status'=>'no_response','total'=>2]];}
@@ -99,6 +108,29 @@ $_POST=['foa_mode'=>'ticket','foa_transfer'=>'approval','foa_auto'=>1,'foa_note'
 update_option('foa_new_policy',invoke47('read_policy'));$_POST=[];
 check47(invoke47('new_policy','rsvp')['mode']==='ticket'&&invoke47('new_policy','interest')['mode']==='rsvp','ticket default and interest fallback');
 $_POST=['foa_mode'=>'none'];check47(invoke47('new_policy','rsvp')['mode']==='none','event override');
+$_POST=['foa_mode'=>['ticket'],'foa_transfer'=>['yes']];
+$malformed_policy=invoke47('read_policy');
+check47($malformed_policy['mode']==='rsvp' && $malformed_policy['transfer']==='no','malformed admission input rejected');
+check47(invoke47('new_policy','rsvp')['mode']==='ticket','malformed override preserves saved default');
+check47(invoke47('normalize_email','name @example.test')==='' && invoke47('normalize_email', ['bad'])==='','malformed email rejected without rewriting');
+$previous_db=$wpdb;
+$wpdb=new class {
+    public $args=[],$sql='';
+    function esc_like($s){return addcslashes($s,'_%\\');}
+    function prepare($sql,$args){
+        $this->sql=$sql;$this->args=$args;
+        preg_match_all('/%[idsf]/',$sql,$m);
+        if(count($m[0])!==count($args)) throw new Exception('Report SQL parameter mismatch');
+        return $sql;
+    }
+    function get_results($query){return [];}
+};
+invoke47('report_rows',1,'attending','A_100%','guest%','failed');
+check47(count($wpdb->args)===11 && $wpdb->args[0]==='wp_gatherflow_invitees' && $wpdb->args[1]===1 && $wpdb->args[2]==='attending','report search parameter count');
+check47($wpdb->args[3]==='%A\\_100\\%%' && $wpdb->args[4]==='%guest\\%%' && !str_contains($wpdb->sql,'guest%'),'report LIKE values separately bound');
+$wpdb=$previous_db;
+
+
 $_POST=[];$_GET=['page'=>'foa-onboarding'];
 foreach(invoke47('foa_onboarding_steps') as $step=>$title){
  $_GET['step']=$step;ob_start();$plugin->foa_onboarding_page();$html=ob_get_clean();
@@ -186,7 +218,7 @@ $m=new ReflectionMethod($plugin,'foa_write_row');
 $m->invoke(null,$fp,['=12',' +123','@test',"-1",'name, "test"','ñ','a\\','https://example.org']);
 rewind($fp);
 check47(fgetcsv($fp,0,',','"','')===["'=12","' +123","'@test","'-1",'name, "test"','ñ','a\\','https://example.org'],'CSV protection and round trip');
-check47(str_contains($html,'1.0.0')&&str_contains($html,'Cron trigger'),'health details');
+check47(str_contains($html,'Freedom of Assembly '.FreedomOfAssembly_Plugin::VERSION)&&str_contains($html,'Cron trigger'),'health details');
 
 $_GET=['event_id'=>1];$_POST=['event_id'=>2];$_REQUEST=['event_id'=>1];
 check47(invoke47('event_id_for_permission_from_request')===0,'conflicting event IDs denied');
@@ -194,6 +226,45 @@ $_GET=[];$_POST=['event_id'=>2];$_REQUEST=['event_id'=>99];
 check47(invoke47('event_id_for_permission_from_request')===2,'POST scope independent of request/cookies');
 $_GET=['event_id'=>1];$_POST=[];
 check47(invoke47('event_id_for_permission_from_request')===1,'GET scope independent of request/cookies');
+$_GET=['event_id'=>['1']];$_POST=[];
+check47(invoke47('event_id_for_permission_from_request')===0,'array event scope denied');
+$_GET=['event_id'=>'-2'];$_POST=[];
+check47(invoke47('event_id_for_permission_from_request')===0,'negative event scope denied');
+$_GET=['event_id'=>'2junk'];$_POST=[];
+check47(invoke47('event_id_for_permission_from_request')===0,'malformed event scope denied');
+$_GET=['invitee_id'=>'5'];$_POST=['invitee_id'=>'6'];
+check47(invoke47('event_id_for_permission_from_request')===0,'conflicting invitee scope denied');
+$_GET=[];$_POST=['invitee_id'=>['5']];
+check47(invoke47('event_id_for_permission_from_request')===0,'array invitee scope denied');
+class ScopeDB50 extends PrivacyDB48 {
+ public $lookups=0;
+ function get_var($q){$this->lookups++;return 2;}
+}
+$wpdb=new ScopeDB50;
+$_GET=[];$_POST=['invitee_id'=>'5'];$_REQUEST=['invitee_id'=>99];
+check47(invoke47('event_id_for_permission_from_request')===2&&$wpdb->lookups===1,'invitee scope from POST only');
+$_POST=[];$_GET=['invitee_id'=>'5'];
+check47(invoke47('event_id_for_permission_from_request')===2&&$wpdb->lookups===2,'invitee scope from GET only');
+$_GET=[];$_POST=[];$_REQUEST=[];
+$_GET=['token'=>'test-link'];$_POST=[];$_REQUEST=['token'=>'cookie'];
+check47(invoke47('foa_unsubscribe_link_parameter','token')==='test-link','email link ignores REQUEST');
+$_POST=['token'=>'conflict'];
+check47(invoke47('foa_unsubscribe_link_parameter','token')===null,'conflicting email link proof denied');
+$_GET=['token'=>['invalid']];$_POST=['token'=>'test-link'];
+check47(invoke47('foa_unsubscribe_link_parameter','token')===null,'malformed email link proof denied');
+$_GET=[];$_POST=[];$_REQUEST=[];
+class SchemaDB50 extends MockDB {
+ public $queries=[],$columns=[];
+ function get_col($q,$index=0){return $this->columns[$q]??[];}
+ function query($q){$this->queries[]=$q;return true;}
+}
+$wpdb=new SchemaDB50;
+$wpdb->columns['SHOW COLUMNS FROM wp_gatherflow_events']=['reminder_subject'];
+$wpdb->columns['SHOW COLUMNS FROM wp_gatherflow_invitees']=['reminder_count'];
+invoke47('ensure_reminder_schema');
+check47(count($wpdb->queries)===7,'schema upgrade adds only absent reminder columns');
+check47(in_array('ALTER TABLE wp_gatherflow_events ADD COLUMN reminder_heading varchar(255) NULL',$wpdb->queries,true),'schema retains literal event column definition');
+check47(in_array('ALTER TABLE wp_gatherflow_invitees ADD COLUMN reminder_last_error text NULL',$wpdb->queries,true),'schema retains literal invitee column definition');
 class QueueDB50 extends MockDB{
  public $acquire=true,$released=0,$draft=true,$throw=false;
  function get_var($q){if(str_contains($q,'GET_LOCK'))return $this->acquire?'1':'0';if(str_contains($q,'RELEASE_LOCK')){$this->released++;return 1;}return 0;}

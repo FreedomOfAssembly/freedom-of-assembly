@@ -13,7 +13,9 @@ trait FOA_Safety {
         $private_keys = ['foa_manage','freedomofassembly_manage','gatherflow_manage',
             'freedomofassembly_unsubscribe','gatherflow_unsubscribe','freedomofassembly_event_preview_token',
             'gatherflow_event_preview_token','freedomofassembly_verify','gatherflow_verify','freedomofassembly_subscribe_verify','gatherflow_subscribe_verify'];
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Query parameter names are checked solely to prevent caching private pages.
         if(array_intersect($private_keys,array_keys($_GET))){
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard cache-plugin interoperability constant.
             if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
             nocache_headers();
             if(!headers_sent()){
@@ -44,6 +46,7 @@ trait FOA_Safety {
         if(!current_user_can('manage_options'))wp_die('Site administrators only.');
         global $wpdb;
         $events=$this->get_events();
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin event selection and status.
         $id=absint($_GET['event_id']??($events[0]->id??0));
         $e=$id?$this->get_event($id):null;
         $legal=$this->legal_settings();
@@ -53,6 +56,7 @@ trait FOA_Safety {
         $tables=$this->safety_tables();
         $ok=true;
         foreach(array_merge([$this->events_table],$tables) as $table){
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database health check must inspect the actual installed schema.
             if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($table)))!==$table)$ok=false;
         }
         $checks=['Plugin'=>'Freedom of Assembly '.self::VERSION,
@@ -67,6 +71,7 @@ trait FOA_Safety {
             'Page cache'=>'Exclude registration pages and private links at the host and CDN',
             'Private backups'=>$this->crypto_ready()?'AES-256-GCM available':'OpenSSL AES-GCM required'];
         echo '<div class="wrap foa-safe"><h1>Privacy &amp; system health</h1>';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin event selection and status.
         if(isset($_GET['done']))echo '<div class="notice notice-success"><p>Action completed. Review the activity log below.</p></div>';
         echo '<section><h2>Installation checks</h2><dl>';
         foreach($checks as $k=>$v)echo '<dt>'.esc_html($k).'</dt><dd>'.esc_html($v).'</dd>';
@@ -115,26 +120,32 @@ trait FOA_Safety {
         if(!current_user_can('manage_options'))wp_die('Site administrators only.');
         $id=absint($_POST['event_id']??0);
         check_admin_referer('foa_safety_'.$id);
-        $task=sanitize_key($_POST['task']??'');
+        $task=(isset($_POST['task']) && is_string($_POST['task']) ? sanitize_key(wp_unslash($_POST['task'])) : '');
         $e=$id?$this->get_event($id):null;
         if($task==='access'){
             update_option('foa_coord_export',isset($_POST['coordinator'])?1:0,false);
             $this->audit48('Site export permissions saved');
         }elseif($task==='restore'){
-            $file=$_FILES['snapshot']??[];
-            if(($file['error']??1)!==0||!is_uploaded_file($file['tmp_name'])||filesize($file['tmp_name'])>8388608)wp_die('Choose a readable JSON file up to 8 MiB.');
-            $id=$this->import48(file_get_contents($file['tmp_name']));
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Exact server temporary path is validated by is_uploaded_file() below.
+            $file=isset($_FILES['snapshot']) && is_array($_FILES['snapshot']) ? $_FILES['snapshot'] : [];
+            $path=$file['tmp_name']??null;
+            if(($file['error']??1)!==UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path))wp_die('Choose a readable JSON file up to 8 MiB.');
+            $size=filesize($path);
+            if(false===$size || $size>8388608)wp_die('Choose a readable JSON file up to 8 MiB.');
+            $contents=file_get_contents($path,false,null,0,8388609);
+            if(false===$contents || strlen($contents)>8388608)wp_die('Choose a readable JSON file up to 8 MiB.');
+            $id=$this->import48($contents);
             $this->audit48('Imported draft',$id);
         }elseif(!$e)wp_die('Choose an event.');
         elseif($task==='policy'){
             $ack=isset($_POST['ack'])?1:0;
             if($ack && (empty($e->privacy_acknowledgment_enabled)||empty($this->legal_settings()['privacy_url'])))wp_die('Enable the event privacy notice and set the legal privacy URL first.');
             $ids=array_map('absint',(array)($_POST['contributors']??[]));
-            $p=['ack'=>$ack,'days'=>max(0,min(3650,(int)($_POST['days']??0))),'contributors'=>array_values(array_filter($ids))];
+            $p=['ack'=>$ack,'days'=>max(0,min(3650,(int)(isset($_POST['days']) && is_string($_POST['days']) ? sanitize_text_field(wp_unslash($_POST['days'])) : 0))),'contributors'=>array_values(array_filter($ids))];
             update_option('foa_protect_'.$id,$p,false);
             $this->audit48('Event safeguards saved · retention '.$p['days'].' days',$id);
         }elseif($task==='clean'){
-            if(($_POST['confirm']??'')!=='ANONYMIZE'||!$this->clean48($id,true))wp_die('Check confirmation and use a completed, archived event. Check database access if this persists.');
+            if((isset($_POST['confirm']) && is_string($_POST['confirm']) ? sanitize_text_field(wp_unslash($_POST['confirm'])) : '')!=='ANONYMIZE'||!$this->clean48($id,true))wp_die('Check confirmation and use a completed, archived event. Check database access if this persists.');
         }elseif(in_array($task,['backup','portable'],true))$this->download48($e,$task);
         else wp_die('Unknown action.');
         wp_safe_redirect(add_query_arg('done',1,$this->safety_url($id)));exit;

@@ -24,18 +24,22 @@ trait FOA_Records {
         try{
             $e=$this->get_event($id);
             if(!$this->due48($e,$this->safety_policy($id)['days'],$manual))return false;
-            $rows=$wpdb->get_results($wpdb->prepare("SELECT id,rsvp_status FROM {$this->invitees_table} WHERE event_id=%d",$id));
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
+            $rows=$wpdb->get_results($wpdb->prepare("SELECT id,rsvp_status FROM %i WHERE event_id=%d",$this->invitees_table, $id));
             if($wpdb->last_error)return false;
             $summary=['total'=>count($rows),'confirmed'=>0,'present'=>0,'date'=>gmdate('Y-m-d H:i')];
             foreach($rows as $g){
                 if($g->rsvp_status==='attending')$summary['confirmed']++;
                 if(get_option('foa_in_'.$id.'_'.$g->id))$summary['present']++;
             }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
             if(false===$wpdb->query('START TRANSACTION'))return false;
             foreach($this->safety_tables() as $type=>$table){
                 if($type==='suppressions')continue;
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                 if(false===$wpdb->delete($table,['event_id'=>$id])){$wpdb->query('ROLLBACK');return false;}
             }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
             if(false===$wpdb->query('COMMIT'))return false;
             $this->clear_door_data($id,false);
             $this->wl_clear($id,false);
@@ -65,7 +69,8 @@ trait FOA_Records {
             if($fields)$data[]=['group_id'=>'foa-records','group_label'=>'Freedom of Assembly','item_id'=>'foa-'.$key,'data'=>array_merge([['name'=>'Record','value'=>esc_html($label)]],$fields)];
         };
         if($page===1 && is_email($email)){
-            $opt=$wpdb->get_row($wpdb->prepare("SELECT email, active, unsubscribed_at FROM {$this->suppressions_table} WHERE email_normalized=%s",$email));
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
+            $opt=$wpdb->get_row($wpdb->prepare("SELECT email, active, unsubscribed_at FROM %i WHERE email_normalized=%s",$this->suppressions_table, $email));
             if($opt){
                 if($erase)$messages[]='An opt-out record was retained to preserve communication preferences.';
                 else $emit('opt','Communication preference',(array)$opt);
@@ -76,7 +81,8 @@ trait FOA_Records {
             $lock=$this->foa_event_lock($id);
             if(!$lock)$messages[]='Event busy. Retry this request.';
             else try{
-                $guests=$wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE event_id=%d AND email_normalized=%s",$id,$email));
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
+                $guests=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND email_normalized=%s",$this->invitees_table, $id,$email));
                 if($wpdb->last_error)throw new RuntimeException();
                 $rows=$this->wl_rows($id);
                 if(isset($rows[$email])){
@@ -92,34 +98,44 @@ trait FOA_Records {
                         $fields['check_in']=get_option('foa_in_'.$key,[])['time']??'';
                         $fields['acknowledged_utc']=$ack[$gid]??'';
                         $emit("guest-$key",$event->title,$fields);
-                        foreach($wpdb->get_results($wpdb->prepare("SELECT id,rsvp_status,submitted_first_name,submitted_last_name,submitted_organization,additional_answers,created_at FROM {$this->responses_table} WHERE event_id=%d AND invitee_id=%d",$id,$gid)) as $reply)$emit('reply-'.$reply->id,$event->title,(array)$reply);
+                        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
+                        foreach($wpdb->get_results($wpdb->prepare("SELECT id,rsvp_status,submitted_first_name,submitted_last_name,submitted_organization,additional_answers,created_at FROM %i WHERE event_id=%d AND invitee_id=%d",$this->responses_table, $id,$gid)) as $reply)$emit('reply-'.$reply->id,$event->title,(array)$reply);
                         continue;
                     }
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                     if(false===$wpdb->query('START TRANSACTION'))throw new RuntimeException();
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                     foreach([$this->responses_table,$this->reminders_table] as $t)if(false===$wpdb->delete($t,['event_id'=>$id,'invitee_id'=>$gid]))throw new RuntimeException();
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                     if(false===$wpdb->delete($this->invitees_table,['event_id'=>$id,'id'=>$gid]))throw new RuntimeException();
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                     if(false===$wpdb->query('COMMIT'))throw new RuntimeException();
                     foreach(['foa_in_','foa_transfer_','foa_transferred_'] as $prefix)delete_option($prefix.$key);
                     unset($ack[$gid]);update_option('foa_ack_'.$id,$ack,false);$removed=true;
                 }
-                $refs=$wpdb->get_results($wpdb->prepare("SELECT id,first_name,last_name,organization,email FROM {$this->referrals_table} WHERE event_id=%d AND email_normalized=%s",$id,$email));
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
+                $refs=$wpdb->get_results($wpdb->prepare("SELECT id,first_name,last_name,organization,email FROM %i WHERE event_id=%d AND email_normalized=%s",$this->referrals_table, $id,$email));
                 foreach($refs as $r){
                     if(!$erase)$emit('ref-'.$r->id,$event->title,(array)$r);
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                     else{if(false===$wpdb->delete($this->referrals_table,['id'=>$r->id]))throw new RuntimeException();$removed=true;}
                 }
                 if($erase){
                     foreach([$this->referrals_table,$this->invitees_table] as $table){
+                        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                         $changed=$wpdb->update($table,['referred_by_name'=>'','referred_by_email'=>''],['event_id'=>$id,'referred_by_email'=>$email]);
                         if(false===$changed)throw new RuntimeException();
                         if($changed)$removed=true;
                     }
                 }
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
                 foreach($wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",$wpdb->esc_like('foa_transfer_'.$id.'_').'%')) as $key){
                     $to=get_option($key);
                     if(strtolower($to['email']??'')!==$email)continue;
                     if($erase){delete_option($key);$removed=true;}
                     else $emit($key,$event->title,array_intersect_key($to,array_flip(['first_name','last_name','email'])));
                 }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Privacy export and erasure access current personal records and cannot rely on cached copies of deleted records.
             }catch(Throwable $x){$wpdb->query('ROLLBACK');$messages[]='Review event #'.$id.' and retry the request.';}
             finally{$this->foa_event_unlock($lock);}
             if($removed){$this->audit48('Personal records erased',$id);$this->wl_tick($id);}

@@ -10,8 +10,9 @@ trait FOA_Navigation {
 
     private function foa_event_page_ids() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Current page associations prevent auto-navigation exposing newly assigned event pages.
         return array_map( 'intval', (array) $wpdb->get_col(
-            "SELECT DISTINCT page_id FROM {$this->events_table} WHERE page_id > 0"
+            $wpdb->prepare( "SELECT DISTINCT page_id FROM %i WHERE page_id > 0", $this->events_table )
         ) );
     }
 
@@ -45,6 +46,7 @@ trait FOA_Navigation {
     // the core auto-add callback, never the saved preferences or manual entries.
     public function foa_auto_menu_options( $options ) {
         if ( empty( $options['auto_add'] ) || !doing_action( 'transition_post_status' ) ) return $options;
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- Inspect only the bounded core auto-add call stack; never print or persist it.
         foreach ( debug_backtrace( 0, 8 ) as $frame ) {
             if ( '_wp_auto_add_pages_to_menu' !== $frame['function'] ) continue;
             $page = $frame['args'][2] ?? null;

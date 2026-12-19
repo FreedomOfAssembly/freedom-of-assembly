@@ -5,10 +5,12 @@ trait FreedomOfAssembly_V14_Recovery {
     public function protect_public_page() {
         if ( ! $this->is_event_page() && ! $this->is_unsubscribe_page() ) { return; }
         $this->public_no_cache();
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented LiteSpeed Cache interoperability action; not a plugin-owned hook.
         do_action( 'litespeed_control_set_nocache', 'Freedom of Assembly public registration' );
     }
 
     private function public_no_cache() {
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard cache-plugin interoperability constant.
         if ( ! defined( 'DONOTCACHEPAGE' ) ) { define( 'DONOTCACHEPAGE', true ); }
         if ( ! headers_sent() ) {
             nocache_headers();
@@ -18,6 +20,7 @@ trait FreedomOfAssembly_V14_Recovery {
     }
 
     private function public_action_name() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Called even when a nonce has failed; only an allowlisted action label is returned for bounded diagnostics.
         $action = isset( $_POST['action'] ) && is_string( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
         return in_array( $action, array( 'freedomofassembly_lookup_invitee', 'freedomofassembly_manage_invitee', 'freedomofassembly_submit_rsvp', 'freedomofassembly_submit_referral', 'freedomofassembly_refresh_public_nonce', 'freedomofassembly_report_public_failure' ), true ) ? $action : 'unknown';
     }
@@ -37,7 +40,8 @@ trait FreedomOfAssembly_V14_Recovery {
     }
 
     private function recovery_rate_limit( $kind, $limit ) {
-        $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown';
+        $ip = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        if(!filter_var($ip,FILTER_VALIDATE_IP))$ip='unknown';
         $key = 'freedomofassembly14_' . $kind . '_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) ), 0, 32 );
         $count = (int) get_transient( $key );
         if ( $count >= $limit ) { return false; }
@@ -47,7 +51,7 @@ trait FreedomOfAssembly_V14_Recovery {
 
     public function ajax_refresh_public_nonce() {
         $this->public_no_cache();
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! $this->recovery_rate_limit( 'refresh', 60 ) ) {
+        if ( 'POST' !== ( isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '' ) || ! $this->recovery_rate_limit( 'refresh', 60 ) ) {
             wp_send_json_error( array( 'message' => 'Please wait a few minutes and try again.' ), 429 );
         }
         // Public nonce only: this confers no invitee/session access.
@@ -56,10 +60,12 @@ trait FreedomOfAssembly_V14_Recovery {
 
     public function ajax_report_public_failure() {
         $this->public_no_cache();
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! $this->recovery_rate_limit( 'report', 10 ) ) {
+        if ( 'POST' !== ( isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '' ) || ! $this->recovery_rate_limit( 'report', 10 ) ) {
             wp_send_json_error( array(), 429 );
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Failure diagnostics deliberately accept expired nonces; POST-only, rate-limited and restricted to allowlisted diagnostic codes, no guest data or business action.
         $code = isset( $_POST['failure'] ) && is_string( $_POST['failure'] ) ? sanitize_key( wp_unslash( $_POST['failure'] ) ) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Failure diagnostics deliberately accept expired nonces; POST-only, rate-limited and restricted to allowlisted diagnostic codes, no guest data or business action.
         $action = isset( $_POST['request_action'] ) && is_string( $_POST['request_action'] ) ? sanitize_key( wp_unslash( $_POST['request_action'] ) ) : '';
         if ( ! in_array( $code, array( 'network', 'http_403', 'http_429', 'http_5xx', 'invalid_response', 'refresh_failed' ), true ) || ! in_array( $action, array( 'freedomofassembly_lookup_invitee', 'freedomofassembly_manage_invitee', 'freedomofassembly_submit_rsvp', 'freedomofassembly_submit_referral' ), true ) ) {
             wp_send_json_error( array(), 400 );
@@ -85,10 +91,7 @@ trait FreedomOfAssembly_V14_Recovery {
         if ( $recent >= 30 ) { return ''; }
         $rows[] = array( 'time' => time(), 'reference' => $reference, 'code' => $code, 'action' => $action );
         $saved = update_option( self::DIAGNOSTICS_OPTION, array_slice( $rows, -500 ), false );
-        if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-            error_log( sprintf( '[Freedom of Assembly] %s %s %s', $reference, $action, $code ) );
-            return $reference;
-        }
+        // The bounded administrator diagnostic record is the sole retained diagnostic.
         return $saved ? $reference : '';
     }
 
@@ -123,6 +126,7 @@ trait FreedomOfAssembly_V14_Recovery {
         $admin = current_user_can( self::CAPABILITY );
         $coordinator = current_user_can( self::ATTENDEE_CAPABILITY );
         $allowed = $admin ? array( 'administrator' => 'Administrator Guide', 'coordinator' => 'Coordinator Guide', 'contributor' => 'Contributor Guide' ) : array( ( $coordinator ? 'coordinator' : 'contributor' ) => 'User Guide' );
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only guide selection.
         $guide = isset( $_GET['guide'] ) && is_string( $_GET['guide'] ) ? sanitize_key( wp_unslash( $_GET['guide'] ) ) : '';
         if ( ! isset( $allowed[$guide] ) ) { $guide = key( $allowed ); }
         $guide_event_id = $this->active_event_id();

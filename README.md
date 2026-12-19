@@ -21,7 +21,7 @@ Create branded events, manage invitations and RSVPs, issue complimentary tickets
 - Role-specific access, onboarding and embedded searchable user guides.
 - Email via your existing WordPress mail provider; live mail is disabled by default.
 
-No FOA account, paid ticket processing or subscription is required. Event records are stored on your own WordPress installation. External services may process data when configured or explicitly used; see [data handling](main/freedomofassembly/DATA-HANDLING.md).
+No FOA account, paid ticket processing or subscription is required. Event records are stored on your own WordPress installation. External services may process data when configured or explicitly used; see [data handling](main/freedomofassembly/docs/DATA-HANDLING.md).
 
 ## Installation
 
@@ -73,6 +73,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for proposed contribution guidelines. Ple
 
 ## License and attribution
 
-Original project code is GPL-2.0-or-later. Bundled dependencies retain their respective notices and licenses; GPLv3 terms apply where necessary for compatibility with Apache-2.0 code. See [LICENSE](LICENSE), [GPLv3](LICENSE-GPL-3.txt), [third-party notices](main/freedomofassembly/THIRD-PARTY.md), and [artwork provenance](ARTWORK-LICENSE.md). The project is free to use, study, modify and redistribute subject to the applicable licenses.
+Original project code is GPL-2.0-or-later. Bundled dependencies retain their respective notices and licenses; GPLv3 terms apply where necessary for compatibility with Apache-2.0 code. See [LICENSE](LICENSE), [GPLv3](LICENSE-GPL-3.txt), [third-party notices](main/freedomofassembly/docs/THIRD-PARTY.md), and [artwork provenance](ARTWORK-LICENSE.md). The project is free to use, study, modify and redistribute subject to the applicable licenses.
 
 Copyright 2026 Freedom of Assembly.

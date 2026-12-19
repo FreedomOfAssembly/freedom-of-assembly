@@ -1,0 +1,53 @@
+name: WordPress Plugin Check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin-repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure scanner memory
+        run: |
+          cat > .wp-env.override.json <<'JSON'
+          {
+            "config": {
+              "WP_MEMORY_LIMIT": "1024M",
+              "WP_MAX_MEMORY_LIMIT": "1024M",
+              "WP_DEBUG": true,
+              "WP_DEBUG_LOG": true,
+              "WP_DEBUG_DISPLAY": false
+            }
+          }
+          JSON
+      - name: Scan the distributable plugin (Plugin Repo)
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: './main/freedomofassembly'
+          categories: |
+            plugin_repo
+          ignore-warnings: 'false'
+          ignore-errors: 'false'
+          strict: 'true'
+
+      - name: Package checked plugin
+        run: |
+          test ! -f main/freedomofassembly/ARTWORK-LICENSE.md
+          test -f main/freedomofassembly/docs/ARTWORK-LICENSE.md
+          cd main
+          zip -q -r ../freedom-of-assembly-v1.0.1-candidate.zip freedomofassembly
+          cd ..
+          unzip -tq freedom-of-assembly-v1.0.1-candidate.zip
+          sha256sum freedom-of-assembly-v1.0.1-candidate.zip > FOA-v1.0.1-candidate-SHA256.txt
+      - name: Upload checked candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: freedom-of-assembly-v1.0.1-checked-candidate
+          path: |
+            freedom-of-assembly-v1.0.1-candidate.zip
+            FOA-v1.0.1-candidate-SHA256.txt
+          if-no-files-found: error
