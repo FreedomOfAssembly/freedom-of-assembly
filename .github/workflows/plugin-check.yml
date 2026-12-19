@@ -11,6 +11,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Configure scanner memory
+        run: |
+          cat > .wp-env.override.json <<'JSON'
+          {
+            "config": {
+              "WP_MEMORY_LIMIT": "1024M",
+              "WP_MAX_MEMORY_LIMIT": "1024M",
+              "WP_DEBUG": true,
+              "WP_DEBUG_LOG": true,
+              "WP_DEBUG_DISPLAY": false
+            }
+          }
+          JSON
       - name: Scan the distributable plugin (Plugin Repo)
         uses: wordpress/plugin-check-action@v1
         with:
