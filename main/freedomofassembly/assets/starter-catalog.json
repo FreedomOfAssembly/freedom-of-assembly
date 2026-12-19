@@ -1,0 +1,452 @@
+{
+  "corporate-geometry.jpg": {
+    "category": "corporate",
+    "title": "Corporate Geometry 01",
+    "source": "a_high_resolution_abstract_corporate_background_wi.png"
+  },
+  "corporate-flow.jpg": {
+    "category": "corporate",
+    "title": "Corporate Flow 01",
+    "source": "a_high_resolution_abstract_background_smooth_flow.png"
+  },
+  "corporate-networking-1.jpg": {
+    "category": "corporate",
+    "title": "Corporate Networking 01",
+    "source": "a_realistic_professional_corporate_networking_cock.png"
+  },
+  "corporate-networking-2.jpg": {
+    "category": "corporate",
+    "title": "Corporate Networking 02",
+    "source": "a_sharp_well_lit_realistic_professional_networki.png"
+  },
+  "corporate-networking-3.jpg": {
+    "category": "corporate",
+    "title": "Corporate Networking 03",
+    "source": "a_polished_realistic_corporate_networking_cocktai.png"
+  },
+  "corporate-networking-4.jpg": {
+    "category": "corporate",
+    "title": "Corporate Networking 04",
+    "source": "a_high_quality_realistic_corporate_networking_eve.png"
+  },
+  "reception-champagne-ribbons.jpg": {
+    "category": "reception",
+    "title": "Reception Champagne Ribbons",
+    "source": "a_high_end_abstract_luxury_background_scene_flowi.png"
+  },
+  "reception-golden-ambience.jpg": {
+    "category": "reception",
+    "title": "Reception Golden Ambience",
+    "source": "a_luxurious_cinematic_abstract_background_warm_g.png"
+  },
+  "reception-evening-reception.jpg": {
+    "category": "reception",
+    "title": "Reception Evening Reception",
+    "source": "a_glamorous_indoor_cocktail_reception_party_scene.png"
+  },
+  "reception-cocktail-selection.jpg": {
+    "category": "reception",
+    "title": "Reception Cocktail Selection",
+    "source": "a_luxurious_moody_bar_scene_close_up_on_a_dark_m.png"
+  },
+  "reception-champagne-service.jpg": {
+    "category": "reception",
+    "title": "Reception Champagne Service",
+    "source": "a_close_cinematic_shallow_depth_of_field_event_s.png"
+  },
+  "reception-cocktail-craft.jpg": {
+    "category": "reception",
+    "title": "Reception Cocktail Craft",
+    "source": "a_cinematic_shallow_depth_of_field_bar_scene_a_c.png"
+  },
+  "celebration-christmas.jpg": {
+    "category": "celebration",
+    "title": "Celebration Christmas",
+    "source": "a_close_up_richly_lit_christmas_holiday_scene_ev.png"
+  },
+  "celebration-new-year.jpg": {
+    "category": "celebration",
+    "title": "Celebration New Year",
+    "source": "a_glamorous_new_year_s_celebration_scene_two_tall.png"
+  },
+  "celebration-thanksgiving.jpg": {
+    "category": "celebration",
+    "title": "Celebration Thanksgiving",
+    "source": "a_warm_detailed_autumn_thanksgiving_style_table_c.png"
+  },
+  "celebration-patriotic.jpg": {
+    "category": "celebration",
+    "title": "Celebration Patriotic",
+    "source": "a_close_up_high_resolution_realistic_photograph.png"
+  },
+  "celebration-birthday.jpg": {
+    "category": "celebration",
+    "title": "Celebration Birthday",
+    "source": "a_celebratory_birthday_party_scene_a_close_up_fes.png"
+  },
+  "celebration-anniversary.jpg": {
+    "category": "celebration",
+    "title": "Celebration Anniversary",
+    "source": "a_luxurious_romantic_celebration_still_life_scene.png"
+  },
+  "celebration-festive-ribbons.jpg": {
+    "category": "celebration",
+    "title": "Celebration Festive Ribbons",
+    "source": "a_clean_elegant_abstract_celebration_background_w.png"
+  },
+  "celebration-balloons.jpg": {
+    "category": "celebration",
+    "title": "Celebration Balloons",
+    "source": "a_photorealistic_elegant_celebration_background_l.png"
+  },
+  "celebration-congratulations.jpg": {
+    "category": "celebration",
+    "title": "Celebration Congratulations",
+    "source": "a_luxurious_celebratory_graphic_a_clean_warm_ivor.png"
+  },
+  "celebration-congratulations-alt-1.jpg": {
+    "category": "celebration",
+    "title": "Celebration Congratulations Variation 01",
+    "source": "a_celebratory_scene_a_clean_elegant_graphic_with.png"
+  },
+  "celebration-congratulations-alt-2.jpg": {
+    "category": "celebration",
+    "title": "Celebration Congratulations Variation 02",
+    "source": "a_festive_celebratory_graphic_a_luxurious_warm_bo.png"
+  },
+  "celebration-congratulations-alt-3.jpg": {
+    "category": "celebration",
+    "title": "Celebration Congratulations Variation 03",
+    "source": "a_polished_celebratory_graphic_background_a_wide.png"
+  },
+  "social-botanical.jpg": {
+    "category": "social",
+    "title": "Casual & Social Botanical",
+    "source": "a_serene_elegant_botanical_background_a_soft_cr.png"
+  },
+  "social-coastal.jpg": {
+    "category": "social",
+    "title": "Casual & Social Coastal",
+    "source": "a_crisp_high_resolution_abstract_background_of_sm.png"
+  },
+  "social-garden-party.jpg": {
+    "category": "social",
+    "title": "Casual & Social Garden Party",
+    "source": "a_bright_outdoor_garden_party_scene_a_group_of_di.png"
+  },
+  "social-barbecue.jpg": {
+    "category": "social",
+    "title": "Casual & Social Barbecue",
+    "source": "a_bright_sunny_outdoor_backyard_garden_barbecue_sc.png"
+  },
+  "social-refreshments.jpg": {
+    "category": "social",
+    "title": "Casual & Social Refreshments",
+    "source": "a_bright_sunlit_outdoor_garden_table_scene_a_rus.png"
+  },
+  "social-friends.jpg": {
+    "category": "social",
+    "title": "Casual & Social Friends",
+    "source": "a_warm_lively_outdoor_evening_dinner_scene_a_gro.png"
+  },
+  "social-botanical-alt.jpg": {
+    "category": "social",
+    "title": "Casual & Social Botanical Variation 02",
+    "source": "a_serene_botanical_background_scene_soft_elegant.png"
+  },
+  "social-coastal-alt.jpg": {
+    "category": "social",
+    "title": "Casual & Social Coastal Variation 02",
+    "source": "a_high_resolution_abstract_background_flowing_la.png"
+  },
+  "social-garden-party-alt.jpg": {
+    "category": "social",
+    "title": "Casual & Social Garden Party Variation 02",
+    "source": "a_bright_outdoor_garden_party_scene_a_diverse_gro.png"
+  },
+  "social-barbecue-alt.jpg": {
+    "category": "social",
+    "title": "Casual & Social Barbecue Variation 02",
+    "source": "a_sunny_outdoor_backyard_garden_barbecue_picnic_sc.png"
+  },
+  "social-refreshments-alt.jpg": {
+    "category": "social",
+    "title": "Casual & Social Refreshments Variation 02",
+    "source": "a_bright_outdoor_summer_drink_scene_on_a_wooden_ta.png"
+  },
+  "social-friends-alt.jpg": {
+    "category": "social",
+    "title": "Casual & Social Friends Variation 02",
+    "source": "a_warm_evening_outdoor_patio_dinner_scene_a_group.png"
+  },
+  "minimal-ivory-ribbon.jpg": {
+    "category": "minimal",
+    "title": "Abstract Ivory Ribbon Flow Background",
+    "source": "Ivory Ribbon Flow Background.png"
+  },
+  "minimal-monochrome-architecture.jpg": {
+    "category": "minimal",
+    "title": "Abstract Monochrome Geometric Architectural Background",
+    "source": "Monochrome Geometric Architectural Background.png"
+  },
+  "minimal-prism-glass.jpg": {
+    "category": "minimal",
+    "title": "Abstract Luminous Prism Glass Curves",
+    "source": "Luminous Prism Glass Curves.png"
+  },
+  "minimal-neutral-ribbons.jpg": {
+    "category": "minimal",
+    "title": "Abstract Layered Neutral Ribbon Waves",
+    "source": "Layered Neutral Ribbon Waves(1).png"
+  },
+  "minimal-luminous-motion.jpg": {
+    "category": "minimal",
+    "title": "Abstract Luminous Abstract Wave Ribbons",
+    "source": "Luminous Abstract Wave Ribbons.png"
+  },
+  "minimal-color-flow.jpg": {
+    "category": "minimal",
+    "title": "Abstract Layered Sunset Waves in Teal and Coral",
+    "source": "Layered Sunset Waves in Teal and Coral.png"
+  },
+  "minimal-retro-sunburst.jpg": {
+    "category": "minimal",
+    "title": "Abstract Mid-Century Abstract Sunburst Landscape",
+    "source": "Mid-Century Abstract Sunburst Landscape.png"
+  },
+  "minimal-retro-atomic.jpg": {
+    "category": "minimal",
+    "title": "Abstract Mid-Century Atomic Geometry",
+    "source": "Mid-Century Atomic Geometry.png"
+  },
+  "gala-emerald-ribbons.jpg": {
+    "category": "gala",
+    "title": "Gala Emerald Velvet and Golden Ribbons",
+    "source": "Emerald Velvet and Golden Ribbons.png"
+  },
+  "gala-art-deco.jpg": {
+    "category": "gala",
+    "title": "Gala Art Deco Gold Sunburst Elegance",
+    "source": "Art Deco Gold Sunburst Elegance.png"
+  },
+  "gala-candlelit-banquet.jpg": {
+    "category": "gala",
+    "title": "Gala Candlelit White Floral Banquet Table",
+    "source": "Candlelit White Floral Banquet Table.png"
+  },
+  "gala-ballroom.jpg": {
+    "category": "gala",
+    "title": "Gala Luxurious Golden Ballroom Reception",
+    "source": "Luxurious Golden Ballroom Reception.png"
+  },
+  "gala-formal-table.jpg": {
+    "category": "gala",
+    "title": "Gala Elegant Golden Wedding Table Setting",
+    "source": "Elegant Golden Wedding Table Setting.png"
+  },
+  "gala-gala-reception.jpg": {
+    "category": "gala",
+    "title": "Gala Golden Gala Cocktail Reception",
+    "source": "Golden Gala Cocktail Reception.png"
+  },
+  "social-abstract-3.jpg": {
+    "category": "social",
+    "title": "Casual & Social Background 03",
+    "source": "Previous alpha"
+  },
+  "social-abstract-4.jpg": {
+    "category": "social",
+    "title": "Casual & Social Background 04",
+    "source": "Previous alpha"
+  },
+  "celebration-abstract-2.jpg": {
+    "category": "celebration",
+    "title": "Celebration Background 02",
+    "source": "Previous alpha"
+  },
+  "celebration-abstract-4.jpg": {
+    "category": "celebration",
+    "title": "Celebration Background 04",
+    "source": "Previous alpha"
+  },
+  "minimal-abstract-3.jpg": {
+    "category": "minimal",
+    "title": "Abstract Background 03",
+    "source": "Previous alpha"
+  },
+  "reception-abstract-3.jpg": {
+    "category": "reception",
+    "title": "Reception Background 03",
+    "source": "Previous alpha"
+  },
+  "reception-abstract-1.jpg": {
+    "category": "reception",
+    "title": "Reception Background 01",
+    "source": "Previous alpha"
+  },
+  "gala-abstract-2.jpg": {
+    "category": "gala",
+    "title": "Gala Background 02",
+    "source": "Previous alpha"
+  },
+  "corporate-abstract-2.jpg": {
+    "category": "corporate",
+    "title": "Corporate Background 02",
+    "source": "Previous alpha"
+  },
+  "corporate-abstract-1.jpg": {
+    "category": "corporate",
+    "title": "Corporate Background 01",
+    "source": "Previous alpha"
+  },
+  "gala-abstract-4.jpg": {
+    "category": "gala",
+    "title": "Gala Background 04",
+    "source": "Previous alpha"
+  },
+  "minimal-abstract-2.jpg": {
+    "category": "minimal",
+    "title": "Abstract Background 02",
+    "source": "Previous alpha"
+  },
+  "corporate-abstract-3.jpg": {
+    "category": "corporate",
+    "title": "Corporate Background 03",
+    "source": "Previous alpha"
+  },
+  "gala-abstract-1.jpg": {
+    "category": "gala",
+    "title": "Gala Background 01",
+    "source": "Previous alpha"
+  },
+  "reception-abstract-2.jpg": {
+    "category": "reception",
+    "title": "Reception Background 02",
+    "source": "Previous alpha"
+  },
+  "corporate-abstract-4.jpg": {
+    "category": "corporate",
+    "title": "Corporate Background 04",
+    "source": "Previous alpha"
+  },
+  "reception-abstract-4.jpg": {
+    "category": "reception",
+    "title": "Reception Background 04",
+    "source": "Previous alpha"
+  },
+  "minimal-abstract-4.jpg": {
+    "category": "minimal",
+    "title": "Abstract Background 04",
+    "source": "Previous alpha"
+  },
+  "celebration-abstract-1.jpg": {
+    "category": "celebration",
+    "title": "Celebration Background 01",
+    "source": "Previous alpha"
+  },
+  "gala-abstract-3.jpg": {
+    "category": "gala",
+    "title": "Gala Background 03",
+    "source": "Previous alpha"
+  },
+  "social-abstract-1.jpg": {
+    "category": "social",
+    "title": "Casual & Social Background 01",
+    "source": "Previous alpha"
+  },
+  "celebration-abstract-3.jpg": {
+    "category": "celebration",
+    "title": "Celebration Background 03",
+    "source": "Previous alpha"
+  },
+  "minimal-abstract-1.jpg": {
+    "category": "minimal",
+    "title": "Abstract Background 01",
+    "source": "Previous alpha"
+  },
+  "social-abstract-2.jpg": {
+    "category": "social",
+    "title": "Casual & Social Background 02",
+    "source": "Previous alpha"
+  },
+  "sponsor-5-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Sponsor 5 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "company-2-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Company 2 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "company-1-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Company 1 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "sponsor-2-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Sponsor 2 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "sponsor-1-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Sponsor 1 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "sponsor-3-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Sponsor 3 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "sponsor-6-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Sponsor 6 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "sponsor-3-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Sponsor 3 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "sponsor-6-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Sponsor 6 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "sponsor-1-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Sponsor 1 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "sponsor-4-placeholder-reverse.png": {
+    "category": "logos",
+    "title": "Sponsor 4 Placeholder Reverse",
+    "source": "Previous alpha"
+  },
+  "sponsor-4-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Sponsor 4 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "company-2-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Company 2 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "company-1-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Company 1 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "sponsor-2-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Sponsor 2 Placeholder Primary",
+    "source": "Previous alpha"
+  },
+  "sponsor-5-placeholder-primary.png": {
+    "category": "logos",
+    "title": "Sponsor 5 Placeholder Primary",
+    "source": "Previous alpha"
+  }
+}

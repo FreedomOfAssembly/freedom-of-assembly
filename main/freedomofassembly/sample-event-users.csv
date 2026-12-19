@@ -1,0 +1,5 @@
+First Name,Last Name,Email,Event Role,Password,Send User Notification
+Jane,Smith,jane.smith@example.com,Event Admin,,Yes
+Robert,Jones,robert.jones@example.com,Events Coordinator,,Yes
+Lisa,Brown,lisa.brown@example.com,Event Contributor,,Yes
+Existing,User,existing.user@example.com,Event Contributor,,No

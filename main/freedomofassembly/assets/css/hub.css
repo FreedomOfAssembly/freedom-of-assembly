@@ -1,0 +1,41 @@
+
+/* Namespaced to the Events Hub; works inside native and page-builder containers. */
+.foa-hub{display:grid;gap:1rem;width:100%;box-sizing:border-box;min-width:0}
+.foa-hub-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:stretch}
+.foa-hub .foa-hub-card{min-width:0;margin:0;padding:0;border:1px solid #d0d6dc;border-radius:10px;overflow:hidden;box-sizing:border-box;background:#fff;color:#172b3b}
+.foa-hub .foa-hub-card-link{position:relative;display:flex;flex-direction:column;height:100%;width:100%;box-sizing:border-box;text-decoration:none;color:inherit;overflow:hidden}
+.foa-hub .foa-hub-card-link:focus-visible{outline:3px solid #2679bd;outline-offset:-4px}
+.foa-hub .foa-hub-card-link:hover .foa-hub-card-text h3{text-decoration:underline}
+.foa-hub .foa-hub-card-media{position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;background:#e7edf1;flex-shrink:0}
+.foa-hub .foa-hub-card-image{display:block;width:100%;height:100%;max-width:100%;object-fit:cover;object-position:center;margin:0;padding:0;border:0;box-sizing:border-box}
+.foa-hub .foa-hub-card-text{position:relative;display:flex;flex:1;flex-direction:column;justify-content:space-between;gap:.5rem;padding:1rem;min-width:0;box-sizing:border-box}
+.foa-hub .foa-hub-card-text h3{font-size:1.15rem;line-height:1.3;margin:0;color:inherit;overflow-wrap:anywhere}
+.foa-hub .foa-hub-card-text p{font-size:.95rem;line-height:1.4;margin:0;color:inherit}
+.foa-hub .foa-hub-list-item{border:1px solid #d0d6dc;border-radius:8px;padding:1rem;min-width:0}
+.foa-hub-style-overlay .foa-hub-card{background:#19354b;color:#fff}
+.foa-hub-style-overlay .foa-hub-card-link{min-height:240px;justify-content:flex-end}
+.foa-hub-style-overlay .foa-hub-card-media{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;background:#19354b}
+.foa-hub-style-overlay .foa-hub-card-media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.82) 100%)}
+.foa-hub-style-overlay .foa-hub-card-text{flex:0 0 auto;justify-content:flex-end;background:rgba(0,0,0,.56);color:#fff;padding:1.1rem}
+.foa-hub-style-minimal.foa-hub-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.foa-hub-style-minimal .foa-hub-card-link{flex-direction:row;align-items:stretch;min-height:104px}
+.foa-hub-style-minimal .foa-hub-card-media{width:34%;min-height:104px;aspect-ratio:auto}
+.foa-hub-style-minimal .foa-hub-card-text{padding:.8rem;justify-content:center}
+@media(max-width:480px){.foa-hub-style-overlay .foa-hub-card-link{min-height:210px}}
+.foa-hub [hidden]{display:none!important}
+.foa-hub .foa-more,.foa-month-nav{grid-column:1/-1;justify-self:center}
+.foa-hub button,.foa-hub select{cursor:pointer;background:#fff;color:#123e46;border:1px solid #acc5c6;border-radius:6px;padding:8px 12px;font:600 14px/1.4 system-ui}
+.foa-hub button:hover{background:#e0efeb}
+.foa-hub .foa-dates{background:white;color:#163d47;padding:10px 14px;cursor:pointer;font:14px/1.5 system-ui}
+.foa-hub-card:has(.foa-dates){display:flex;flex-direction:column}.foa-hub-card:has(.foa-dates) .foa-hub-card-link{height:auto;flex:1}
+.foa-hub-calendar{container-type:inline-size;grid-template-columns:minmax(0,1fr);font:14px/1.4 system-ui;color:#173943}
+.foa-month-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.foa-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#dae5e5;gap:1px;border:1px solid #dae5e5;border-radius:8px;overflow:hidden}
+.foa-month-grid>strong{text-align:center;background:#173943;color:white;font-size:12px;padding:8px 0}
+.foa-month-grid>div{background:white;padding:5px;min-height:65px;overflow:hidden}
+.foa-month-grid .foa-today{box-shadow:inset 0 0 0 2px #00786a}
+.foa-month-grid a,.foa-month-grid button{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#07574f!important;background:#def1eb;padding:3px;margin-top:3px;font:500 12px/1.4 system-ui!important}
+.foa-month-grid time,.foa-month-grid .foa-day-count{display:none}
+.foa-agenda a{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #dae5e5;font:500 15px/1.45 system-ui;color:inherit}
+.foa-agenda time{white-space:nowrap;font-size:13px}
+@container(max-width:620px){.foa-month-grid a,.foa-month-grid button{display:none}.foa-month-grid .foa-day-count{display:block;width:100%;padding:4px}.foa-month-grid>div{min-height:42px;padding:3px}.foa-phone-agenda .foa-month-grid{display:none}}

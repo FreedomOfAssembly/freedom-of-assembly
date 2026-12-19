@@ -1,0 +1,4 @@
+Email,First Name,Last Name,Organization,Invited By,RSVP Status,RSVP Date,Invitation Status,Invitation Sent Date,Internal Note
+alex.morgan@example.com,,,Example Aviation,,Accepted,2026-07-27 10:30,,,Confirmed attendance by phone
+jordan.lee@example.com,Jordan,Lee,Sample Air Leasing,James,Declined,2026-07-27 11:00,Sent via Outlook,2026-07-25 09:00,
+taylor.smith@example.com,,,,,,,Not Sent,,Reset for corrected invitation

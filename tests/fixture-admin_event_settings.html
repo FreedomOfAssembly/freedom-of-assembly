@@ -1,0 +1,330 @@
+        <div class="wrap freedomofassembly-admin-wrap">
+            <h1>Event Settings</h1>
+                        <p><a class="button" href="https://example.test/wp-admin/admin.php?event_id=1&amp;foa_step=details&amp;foa_tab=details&amp;page=freedomofassembly-event">Start guided event setup</a></p>            <nav class="foa-settings-tabs" aria-label="Event settings sections" hidden>
+                <button type="button" class="button" data-foa-tab="details">Details</button>
+                <button type="button" class="button" data-foa-tab="design">Design</button>
+                <button type="button" class="button" data-foa-tab="registration">Registration</button>
+            </nav>
+            <div class="foa-editor-tools foa-event-toolbar" hidden><button type="button" class="button" id="foa-preview-toggle" aria-controls="foa-live-preview" aria-expanded="true">Hide live preview</button><span class="description">Preview unsaved page changes</span></div>
+            <div data-foa-panel="design"><details class="foa-visual" open><summary>Apply a visual template</summary><p>Images are automatically imported when needed. Applying a template replaces the selected event imagery and/or overlay colors. Guest and registration settings are not changed.</p><form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="action" value="foa_apply_visual"><input type="hidden" name="event_id" value="1"><input type="hidden" name="nonce" value="stub"><label class="foa-template-card"><input type="radio" name="category" value="corporate"  required><img loading="lazy" alt="" src="https://example.test/plugin/assets/starter/corporate-networking-1.jpg">Corporate</label><label class="foa-template-card"><input type="radio" name="category" value="reception"  required><img loading="lazy" alt="" src="https://example.test/plugin/assets/starter/reception-evening-reception.jpg">Cocktail reception</label><label class="foa-template-card"><input type="radio" name="category" value="celebration"  required><img loading="lazy" alt="" src="https://example.test/plugin/assets/starter/celebration-balloons.jpg">Holiday &amp; celebration</label><label class="foa-template-card"><input type="radio" name="category" value="social"  required><img loading="lazy" alt="" src="https://example.test/plugin/assets/starter/social-garden-party.jpg">Casual &amp; social</label><label class="foa-template-card"><input type="radio" name="category" value="minimal"  required><img loading="lazy" alt="" src="https://example.test/plugin/assets/starter/minimal-neutral-ribbons.jpg">Abstract, modern &amp; retro</label><label class="foa-template-card"><input type="radio" name="category" value="gala"  required><img loading="lazy" alt="" src="https://example.test/plugin/assets/starter/gala-ballroom.jpg">Gala &amp; formal dining</label><p><label>Apply <select name="mode"><option value="complete">Apply images and overlay styling</option><option value="images">Apply images only</option><option value="style">Apply overlay styling only</option></select></label> <button class="button button-primary">Apply template</button></p></form></details><section class="freedomofassembly-admin-card"><h2>Company branding</h2><p>Save other event edits before applying branding. This updates page and email colors while retaining the selected hero imagery.</p><form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_foundation"><input type="hidden" name="return_event" value="1"><input type="hidden" name="event_id" value="1"><label>Company <select name="brand_id" required><option value="">Choose company</option><option value="one" >Test company</option></select></label> <label>Palette <select name="palette"><option value="brand" selected="selected">Company branding</option><option value="corporate" >Corporate</option><option value="cocktail" >Cocktail</option><option value="holiday" >Holiday</option><option value="contemporary" >Contemporary</option><option value="minimal" >Minimal</option></select></label> <button class="button button-primary" name="operation" value="apply">Apply branding</button></form><p><a href="https://example.test/wp-admin/admin.php?page=freedomofassembly-presets">Event Template Library (Event Presets)</a> · <a href="https://example.test/wp-admin/admin.php?page=foa-hub">Events Hub listing settings</a></p></section><details class="foa-workflow-card"><summary>Events Hub card thumbnail</summary><form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="foa_event_media"><input type="hidden" name="event_id" value="1"><input type="hidden" name="media_field" value="thumbnail"><span class="foa-media"><input type="hidden" name="media_id" value="42"><span class="foa-media-preview"><img src="photo.jpg" alt=""></span><span class="foa-media-actions"><button type="button" class="button foa-media-pick">Select / upload</button> <button type="button" class="button foa-media-clear">Remove</button></span></span><p><button class="button button-primary">Save image</button></p></form></details></div>
+            <p data-foa-panel="details"><a class="button" href="https://example.test/wp-admin/admin-post.php?action=foa_door&amp;event_id=1">Tickets &amp; attendance</a> &nbsp; Configure admission, assign staff or open check-in.</p><section class="freedomofassembly-admin-card" data-default-open="true" data-foa-panel="details"><h2>Recurring event</h2><p>Create a repeating schedule from this event. Save date and design changes before continuing.</p><p><a class="button" href="https://example.test/wp-admin/admin.php?event_id=1&amp;page=foa-recurring">Set up recurring schedule</a></p></section>            <div class="freedomofassembly-event-summary"><strong>Public · Rsvp</strong><span>Tuesday, January 1, 2030 · 5:00 PM–8:00 PM UTC · Calendar links on</span></div>
+            <div id="freedomofassembly-event-settings-designer" class="freedomofassembly-event-settings-designer" data-preview="{&quot;eventName&quot;:&quot;With photograph&quot;,&quot;eventDate&quot;:&quot;Tuesday, January 1, 2030&quot;,&quot;eventTime&quot;:&quot;5:00 PM\u20138:00 PM UTC&quot;,&quot;venue&quot;:&quot;Test&quot;,&quot;address&quot;:&quot;&quot;,&quot;heroImage&quot;:&quot;&quot;,&quot;staticImage&quot;:&quot;&quot;}" data-ajax-url="https://example.test/wp-admin/admin-ajax.php" data-preview-nonce="nonce" data-preview-token="test-token">
+                <div class="freedomofassembly-event-settings-controls">
+            <form method="post" action="https://example.test/wp-admin/admin-post.php" class="freedomofassembly-settings-form freedomofassembly-event-settings-form" id="foa-event-save">
+                <input type="hidden" name="nonce" value="stub">                <input type="hidden" name="action" value="freedomofassembly_save_event">
+                <input type="hidden" name="foa_settings_tab" value="details">
+                                <input type="hidden" name="event_id" value="1">
+                <section class="freedomofassembly-admin-card freedomofassembly-token-card" data-foa-panel="shared" data-default-open="false">
+                    <h2>Reusable event tokens</h2>
+                    <p>Click a token to insert it at the cursor in a compatible Event Settings text field. The preview uses the current event values.</p>
+                    <div class="freedomofassembly-token-list">
+                        <button type="button" class="freedomofassembly-token-chip" data-token="{event_name}" title="Event name">{event_name}</button><button type="button" class="freedomofassembly-token-chip" data-token="{event_date}" title="Displayed event date">{event_date}</button><button type="button" class="freedomofassembly-token-chip" data-token="{event_time}" title="Displayed event time">{event_time}</button><button type="button" class="freedomofassembly-token-chip" data-token="{venue}" title="Venue">{venue}</button><button type="button" class="freedomofassembly-token-chip" data-token="{event_address}" title="Venue address">{event_address}</button><button type="button" class="freedomofassembly-token-chip" data-token="{reply_to_email}" title="Event Reply-To email">{reply_to_email}</button>                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="details" data-default-open="true">
+                    <h2>Event identity &amp; public heading</h2><p class="description">Set the event name used in the dashboard and email tokens, its URL, and the heading visitors see.</p>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Event name *<input name="title" value="With photograph" required></label></p>
+                        <p><label>URL slug *<input name="slug" value="one" required></label><span class="foa-slug-preview" data-base="https://example.test/">Proposed URL: <code>https://example.test/one/</code></span><span class="description">WordPress may adjust the final URL. Existing event paths are redirected where possible.</span></p>
+                        <div class="freedomofassembly-field-wide foa-hero-heading-control"><fieldset class="foa-heading-mode"><legend><strong>Public event heading</strong></legend><label><input type="radio" name="foa_heading_display" value="dynamic" checked="checked"> Use current event name</label> <label><input type="radio" name="foa_heading_display" value="custom" > Use a custom heading</label></fieldset><p class="foa-hero-heading-input"><label>Custom heading<input name="hero_heading" value="{event_name}"></label><small>Use the current event name or enter a custom headline.</small></p><p class="foa-heading-example" hidden aria-live="polite"></p></div>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="details">
+                    <h2>Event Coordinators</h2>
+                    <p>Assign one or more Events Coordinators to this event. Assigned Coordinators can manage this event’s invitees, reminders, mail-merge activity and reports, but cannot manage attendee data for other events unless separately assigned.</p>
+                                            <p>No Events Coordinators are currently available. Add one under <a href="https://example.test/wp-admin/admin.php?page=freedomofassembly-users">User Access</a>.</p>
+                                        <p class="description">Event Admins retain access to every event regardless of assignment.</p>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="details" data-default-open="true">
+                    <h2>Date and time</h2>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Date<input type="date" name="event_date" value="2030-01-01" required></label></p>
+                        <p><label>Start time<input type="time" name="start_time" value="17:00" required></label></p>
+                        <p><label>End time<input type="time" name="end_time" value="20:00" required></label></p>
+                        <p><label>Timezone<input name="timezone" value="UTC" required></label></p>
+                        <p><label>Date shown publicly<select name="date_display_mode"><option value="exact" selected="selected">Exact event date</option><option value="custom" >Custom date text</option><option value="hide" >Hide date</option></select></label></p>
+                        <p><label>Custom date text<input name="custom_date_text" value="" placeholder="For example: During the Paris Air Show"></label></p>
+                        <p><label>Time shown publicly<select name="time_display_mode"><option value="exact" selected="selected">Exact event time</option><option value="custom" >Custom time text</option><option value="hide" >Hide time</option></select></label></p>
+                        <p><label>Custom time text<input name="custom_time_text" value="" placeholder="For example: Meetings by appointment"></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="details" data-default-open="true">
+                    <h2>Location</h2>
+                    <label>Saved venue <select name="pick_place"><option value="">None selected</option><option value="place-1"  data-place="{&quot;venue&quot;:&quot;New Hall&quot;,&quot;address&quot;:&quot;New Address&quot;,&quot;maps_url&quot;:&quot;&quot;,&quot;maps_embed_url&quot;:&quot;&quot;}">New Hall — New Address</option></select></label>                    <p><button type="button" id="foa-use-place" class="button">Use saved venue</button> <span id="foa-place-result" role="status"></span></p>
+                    <p><a href="https://example.test/wp-admin/admin.php?step=venues&amp;page=foa-onboarding" target="_blank" rel="noopener">Manage venue library ↗</a></p>                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Venue<input name="venue" value="Test"></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Address<textarea name="address" rows="2"></textarea></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Google Maps link URL<input type="url" name="maps_url" value=""></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Google Maps embed URL<input type="url" name="maps_embed_url" value=""><small>Use a Google Maps embed URL. The default is generated from the venue address.</small></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="design">
+                    <h2>Design colors</h2>
+                    <p>These colors apply only to the self-contained event page and are retained when the event is duplicated.</p>
+                    <div class="freedomofassembly-admin-form-grid freedomofassembly-background-mode-controls">
+                        <p><label>Event details background type<select name="details_background_mode" class="freedomofassembly-background-mode" data-group="details"><option value="color" selected="selected">Solid color</option><option value="image" >Static image</option><option value="none" >No background</option></select></label></p>
+                        <p><label>Response section background type<select name="rsvp_background_mode" class="freedomofassembly-background-mode" data-group="rsvp"><option value="color" selected="selected">Solid color</option><option value="image" >Static image</option><option value="none" >No background</option></select></label></p>
+                    </div>
+                    <div class="freedomofassembly-admin-grid">
+                      <div data-mode-group="details" data-mode-show="image"><h3>Event details image</h3><input type="hidden" id="details_background_image_id" name="details_background_image_id" value="0"><button type="button" class="button freedomofassembly-select-logo" data-target="#details_background_image_id" data-preview="#details-bg-preview">Select image</button> <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#details_background_image_id" data-preview="#details-bg-preview">Clear</button><div id="details-bg-preview" class="freedomofassembly-logo-preview"></div><p><label>Overlay color<input type="color" name="details_overlay_color" value="#061c2b"></label></p><p><label>Overlay opacity<input type="number" min="0" max="1" step="0.05" name="details_overlay_opacity" value="0.15"></label></p></div>
+                      <div data-mode-group="rsvp" data-mode-show="image"><h3>Response section image</h3><input type="hidden" id="rsvp_background_image_id" name="rsvp_background_image_id" value="0"><button type="button" class="button freedomofassembly-select-logo" data-target="#rsvp_background_image_id" data-preview="#rsvp-bg-preview">Select image</button> <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#rsvp_background_image_id" data-preview="#rsvp-bg-preview">Clear</button><div id="rsvp-bg-preview" class="freedomofassembly-logo-preview"></div><p><label>Overlay color<input type="color" name="rsvp_overlay_color" value="#061c2b"></label></p><p><label>Overlay opacity<input type="number" min="0" max="1" step="0.05" name="rsvp_overlay_opacity" value="0.55"></label></p></div>
+                    </div>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Accent and button color<input type="color" name="accent_color" value="#00aacc"></label></p>
+                        <p><label>Hero text color<input type="color" name="hero_text_color" value="#ffffff"></label></p>
+                        <p><label>Heading color<input type="color" name="heading_color" value="#061c2b"></label></p>
+                        <p><label>Body text color<input type="color" name="body_text_color" value="#263746"></label></p>
+                        <p><label>Event details background<input type="color" name="details_background_color" value="#f6f2eb"></label></p>
+                        <p><label>Details / response card background<input type="color" name="card_background_color" value="#ffffff"></label></p>
+                        <p><label>Response section background<input type="color" name="rsvp_background_color" value="#061c2b"></label></p>
+                        <p><label>Response section text<input type="color" name="rsvp_text_color" value="#ffffff"></label></p>
+                        <p><label>Footer background<input type="color" name="footer_background_color" value="#eef1f3"></label></p>
+                        <p><label>Footer text<input type="color" name="footer_text_color" value="#5e6c76"></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="design">
+                    <h2>Page typography</h2>
+                    <p>Choose broad, reliable font families. The heading font applies to the hero title and section headings; the body font applies to small headings, supporting and paragraph text. Site default inherits the active theme.</p>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Heading font<select name="page_heading_font"><option value="site" >Site default</option><option value="sans" >Sans serif (Arial)</option><option value="humanist" >Humanist sans serif (Verdana)</option><option value="serif" selected="selected">Serif (Georgia)</option><option value="classic_serif" >Classic serif (Times)</option></select></label></p>
+                        <p><label>Body font<select name="page_body_font"><option value="site" >Site default</option><option value="sans" selected="selected">Sans serif (Arial)</option><option value="humanist" >Humanist sans serif (Verdana)</option><option value="serif" >Serif (Georgia)</option><option value="classic_serif" >Classic serif (Times)</option></select></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="design" data-default-open="true">
+                    <h2>Hero and branding</h2>
+                    <p>Choose a slideshow, a single static image or a solid-color hero. Select 6–12 images. Prepare each image at 1800 × 1200 px. Images crossfade while gently panning, gliding, zooming in or zooming out behind a dark overlay; the event text remains static.</p>
+                    <div class="freedomofassembly-logo-settings">
+                        <div>
+                            <h3>Primary organizer logo</h3>
+                            <input type="hidden" id="freedomofassembly_logo_id" name="freedomofassembly_logo_id" value="0">
+                            <button type="button" class="button freedomofassembly-select-logo" data-target="#freedomofassembly_logo_id" data-preview="#freedomofassembly-logo-preview">Select or replace logo</button>
+                            <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#freedomofassembly_logo_id" data-preview="#freedomofassembly-logo-preview">Clear</button>
+                            <div id="freedomofassembly-logo-preview" class="freedomofassembly-logo-preview"></div>
+                        </div>
+                        <input type="hidden" name="lr_logo_id" value="0">
+                    </div>
+                    <div class="freedomofassembly-admin-form-grid freedomofassembly-background-mode-controls">
+                        <p><label>Hero background<select name="hero_background_mode" class="freedomofassembly-background-mode" data-group="hero"><option value="slideshow" selected="selected">Slideshow</option><option value="static" >Static image</option><option value="solid" >Solid color</option></select></label></p>
+                        <p data-mode-group="hero" data-mode-show="solid"><label>Hero solid color<input type="color" name="hero_solid_color" value="#061c2b"></label></p>
+                    </div>
+                    <div data-mode-group="hero" data-mode-show="static">
+                        <input type="hidden" id="hero_static_image_id" name="hero_static_image_id" value="0" data-url="">
+                        <button type="button" class="button freedomofassembly-select-logo" data-target="#hero_static_image_id" data-preview="#hero-static-preview">Select or replace static image</button>
+                        <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#hero_static_image_id" data-preview="#hero-static-preview">Clear</button>
+                        <div id="hero-static-preview" class="freedomofassembly-logo-preview"></div>
+                    </div>
+                    <div data-mode-group="hero" data-mode-show="slideshow">
+                    <input type="hidden" id="freedomofassembly_hero_image_ids" name="hero_image_ids" value="">
+                    <button type="button" class="button" id="freedomofassembly-select-hero-images">Select or replace slideshow images</button>
+                    <button type="button" class="button-link-delete" id="freedomofassembly-clear-hero-images">Clear images</button>
+                    <div id="freedomofassembly-hero-preview" class="freedomofassembly-image-preview">
+                                            </div>
+                    </div>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Overlay color<input type="color" name="overlay_color" value="#061c2b"></label></p>
+                        <p><label>Overlay opacity (0–1)<input type="number" name="overlay_opacity" value="0.62" min="0" max="1" step="0.05"></label></p>
+                        <p><label>Time per slide (ms)<input type="number" name="slide_interval" value="6500" min="3000" step="100"></label></p>
+                        <p><label>Crossfade duration (ms)<input type="number" name="transition_duration" value="1600" min="400" step="100"></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Small heading above event title (optional)<input name="hero_eyebrow" value=""></label></p>
+                        <p><label>Small heading color<input type="color" name="hero_eyebrow_color" value="#ffffff"></label></p>
+                        <p><label>Small heading size (px)<input type="number" name="hero_eyebrow_font_size" min="8" max="30" value="12"></label></p>
+                        <p><label>Small heading weight<select name="hero_eyebrow_font_weight"><option value="400" >Regular</option><option value="600" >Semibold</option><option value="700" selected="selected">Bold</option></select></label></p>
+                        <p><label>Event title color<input type="color" name="hero_title_color" value="#ffffff"></label></p>
+                        <p><label>Desktop title size (px)<input type="number" name="hero_title_font_size" min="36" max="120" value="94"></label></p>
+                        <p><label>Mobile title size (px)<input type="number" name="hero_title_mobile_size" min="28" max="72" value="52"></label></p>
+                        <p><label>Event title weight<select name="hero_title_font_weight"><option value="400" selected="selected">Regular</option><option value="600" >Semibold</option><option value="700" >Bold</option></select></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Hero subheading<textarea name="hero_subheading" rows="2"></textarea></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="details">
+                    <h2>Event details copy</h2>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Small heading above event details (optional)<input name="details_eyebrow" value=""></label><small>Leave blank to hide the small heading.</small></p>
+                        <p><label>Details section heading<input name="details_heading" value="Event details"></label></p>
+                    </div>
+                    <div class="freedomofassembly-editor-field"><label><strong>Description</strong></label><textarea id="freedomofassembly_event_description" name="description"></textarea><p class="description">Use Paragraph, Heading 2–4, bold, italic, links, lists and the Small/Large text presets. H1 remains reserved for the event title.</p></div>
+                </section>
+
+                <section class="foa-registration-overview" data-foa-panel="registration">
+                    <div class="foa-list-heading"><h2>Registration overview</h2><span class="foa-status foa-status-full">Registration full</span></div>
+                                                            <div class="foa-capacity-line"><strong>5 / 5 confirmed</strong><span>0 places remaining</span></div>
+                    <progress class="foa-capacity-progress is-full" max="5" value="5" aria-label="Confirmed attendance"></progress>
+                                        <div class="foa-overview-counts"><div><strong>7</strong><span>Guests</span></div><div><strong>5</strong><span>Confirmed</span></div><div><strong>2</strong><span>No response</span></div><div><strong>0</strong><span>Declined</span></div></div>
+                                        <p class="description">Based on saved settings and current guest records. Save changes to update registration status. <a href="https://example.test/wp-admin/admin.php?event_id=1&amp;page=freedomofassembly-invitees">Manage guests</a></p>
+                                        <div class="foa-alert-summary"><span>Approaching capacity: <strong>Enabled</strong></span><span>Capacity reached: <strong>Enabled</strong></span><span>Places available again: <strong>Off</strong></span></div>
+                                    </section>
+                <section class="freedomofassembly-admin-card" data-foa-panel="registration" data-default-open="true">
+                    <h2>Registration and tickets</h2>
+                    <div class="foa-policy"><label>Admission <select name="foa_mode"><option value="rsvp" selected="selected">Registration without tickets</option><option value="ticket" >Complimentary tickets</option><option value="none" >No registration</option></select></label><div class="foa-ticket-options"><label>Transfers <select name="foa_transfer"><option value="no" selected="selected">Non-transferable</option><option value="approval" >Organizer approval</option><option value="yes" >Allow transfers</option></select></label><label><input type="checkbox" name="foa_auto" checked="checked"> Include a ticket link in confirmation emails</label><label>Admission instructions<textarea name="foa_note" maxlength="400"></textarea></label></div><label><input type="checkbox" name="foa_walk" > Allow managers to add walk-ins</label><p class="description">Tickets require Attendance RSVP. Interest and contact forms keep their response purpose. No registration hides the public form.</p></div>                    <input type="hidden" name="policy_version" value="6df15300c36753baea20b806a34be911638060bd6ee1c82792e6e2f5d172797b">
+                    <p><a target="_blank" rel="noopener" href="https://example.test/wp-admin/admin-post.php?action=foa_door&amp;event_id=1">Assign check-in staff and open attendance ↗</a></p>
+                    <p>These settings broaden an event without changing the invitation-only RSVP workflow used for private events.</p>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Who may respond<select name="registration_access"><option value="invitation_only" >Invitation list only</option><option value="public" selected="selected">Anyone with the page link</option></select></label></p>
+                        <p><label>Response purpose<select name="response_mode"><option value="rsvp" selected="selected">Attendance RSVP</option><option value="interest" >Indicate interest</option><option value="connect" >Connect with us</option><option value="custom" >Custom response</option></select></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Response prompt<input name="response_prompt" value="Are you able to attend?"></label></p>
+                        <p><label>Positive response label<input name="positive_response_label" value="Yes, I will attend."></label></p>
+                        <p><label>Negative response label<input name="negative_response_label" value="No, I cannot attend."><small>Used only for Attendance RSVP mode.</small></label></p>
+                        <p><label>Submit button label<input name="response_submit_label" value="Submit RSVP"></label></p>
+                        <p><label>Hero action label<input name="hero_action_label" value="Confirm your attendance"></label></p>
+                        <p><label><input type="checkbox" name="show_calendar_links" value="1" checked="checked"> Show Add to Calendar links after a positive response</label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="registration" data-default-open="true">
+                    <h2>Capacity and availability</h2>
+                    <p>For public attendance RSVPs, new confirmations close automatically at capacity and prioritize the enabled waitlist when places open. Administrators can override the limit.</p>
+                    <fieldset><legend><strong>Event waitlist</strong></legend><input type="hidden" name="wl_present" value="1"><label><input type="checkbox" name="wl_enable" value="1" > Offer a waitlist when public attendance registration fills</label><p><label>Hours to accept an offer <input type="number" name="wl_hours" min="1" max="168" value="24"></label></p><p>Verified requests receive priority in order. The registration deadline and event end take precedence. Turning this off pauses the queue and releases priority. Existing deadlines continue.</p></fieldset>                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Maximum attendees<input type="number" name="capacity" value="5" min="1" max="1000000" required></label><small>1 confirmed. Public attendance registration stops accepting new confirmations at this limit. Existing RSVP changes remain available during the registration window.</small></p>
+                        <p><label>Capacity alert at (%)<input type="number" name="foa_capacity_threshold" min="1" max="99" value="90"></label><small>Event managers receive separate alerts. Raise the maximum to keep registration open.</small></p>
+                        <fieldset><legend><strong>Capacity notifications</strong></legend><input type="hidden" name="foa_capacity_preferences_present" value="1">
+                                                <p><label><input type="checkbox" name="foa_capacity_notice[approach]" value="1" checked="checked"> Approaching capacity</label></p>                        <p><label><input type="checkbox" name="foa_capacity_notice[full]" value="1" checked="checked"> Capacity reached — new registration full</label></p>                        <p><label><input type="checkbox" name="foa_capacity_notice[reopen]" value="1" > Places available again (optional)</label></p>                        <small>Each alert is sent at most once per capacity setting (changing the threshold also resets the approaching alert). Available-again alerts require an open registration window. These do not change the registration limit.</small></fieldset>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="registration" data-default-open="true">
+                    <h2>Registration availability</h2>
+                    <p>Leave the opening date blank to allow registration immediately when the page is published. Leave the closing date blank to keep registration open indefinitely.</p>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>Registration opens<input type="datetime-local" name="registration_open" value=""></label><small>Optional. Uses the event timezone: UTC.</small></p>
+                        <p><label>Registration closes<input type="datetime-local" name="registration_close" value=""></label><small>Optional. Uses the event timezone: UTC.</small></p>
+                        <p class="freedomofassembly-field-wide"><label>Message before registration opens<textarea name="registration_not_open_message" rows="3">Registration for this event is not yet open.</textarea></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Message after registration closes<textarea name="registration_closed_message" rows="3">Registration for this event has closed. Please contact the event team if you need assistance.</textarea></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="design" data-default-open="true">
+                    <h2>Response section copy and styling</h2>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p class="freedomofassembly-field-wide"><label>Small heading above registration (optional)<input name="rsvp_kicker" value="Invitation only"><small>Leave blank to hide this line.</small></label></p>
+                        <p><label>Callout color<input type="color" name="rsvp_kicker_color" value="#ffffff"></label></p>
+                        <p><label>Callout size (px)<input type="number" name="rsvp_kicker_font_size" min="8" max="30" value="12"></label></p>
+                        <p><label>Callout weight<select name="rsvp_kicker_font_weight"><option value="400" >Regular</option><option value="600" >Semibold</option><option value="700" selected="selected">Bold</option></select></label></p>
+                        <p class="freedomofassembly-field-wide"><label>RSVP heading<input name="rsvp_heading" value="Please confirm your attendance"></label></p>
+                        <p><label>Heading color<input type="color" name="rsvp_heading_color" value="#ffffff"></label></p>
+                        <p><label>Heading size (px)<input type="number" name="rsvp_heading_font_size" min="28" max="80" value="60"></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Supporting text<textarea name="rsvp_intro" rows="2">Use the email address to which your invitation was sent.</textarea><small>Leave blank to hide this line.</small></label></p>
+                        <p><label>Supporting text color<input type="color" name="rsvp_intro_color" value="#ffffff"></label></p>
+                        <p><label>Supporting text size (px)<input type="number" name="rsvp_intro_font_size" min="12" max="30" value="18"></label></p>
+                        <p class="freedomofassembly-field-wide"><label><input type="checkbox" name="privacy_acknowledgment_enabled" value="1" checked="checked"> <strong>Show privacy acknowledgment below the submit button</strong></label></p>
+                        <p class="freedomofassembly-field-wide"><label>Privacy acknowledgment text<textarea name="privacy_acknowledgment_text" rows="3">By submitting this form, you acknowledge that the event organizer will use the information provided to administer this event in accordance with our Privacy Notice.</textarea><small>The words “Privacy Notice” will link automatically.</small></label></p>
+                        <p class="freedomofassembly-field-wide"><strong>Privacy Notice link</strong><br>Privacy Notice<br><small>Managed globally under <a href="https://example.test/wp-admin/admin.php?page=freedomofassembly-legal">Legal &amp; Disclaimer</a>. Changes apply immediately to all events.</small></p>
+                    </div>
+                </section>
+
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="registration">
+                    <h2>Attendee referrals</h2>
+                    <p>Choose whether verified invitees may refer a business contact from the event response page. This applies to invitation-only events, and only one referral option is shown for an event.</p>
+                    <p><label>Referral option<select name="guest_referral_mode">
+                        <option value="neither" selected="selected">Neither — no attendee referral option</option>
+                        <option value="nominate" >Nominate an attendee — requires review and approval</option>
+                        <option value="invite" >Invite an attendee — sends the invitation immediately while capacity remains</option>
+                    </select></label></p>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label><input type="checkbox" name="referral_reason_enabled" value="1" checked="checked"> Include a reason/question field</label><br><span class="description">Useful for explaining why the contact is appropriate for the event.</span></p>
+                        <p><label><input type="checkbox" name="referral_reason_required" value="1" > Require a response</label><br><span class="description">If enabled, the referral cannot be submitted without an answer.</span></p>
+                        <p class="freedomofassembly-field-wide"><label>Question text<input name="referral_reason_question" value="" placeholder="Leave blank for the mode-specific default"></label><small>Default: “Reason for nominating this person” or “Reason for inviting this person,” depending on the selected referral option.</small></p>
+                    </div>
+                    <p class="description"><strong>Recommended defaults:</strong> for nominations, show the reason and require it; for direct invitations, show it but make it optional. These settings can be changed for each event.</p>
+                    <p class="description"><strong>Nominate:</strong> the Freedom of Assembly employee recorded as Invited By receives the review request, with assigned Coordinator(s) and Event Admin(s) copied. <strong>Invite:</strong> the referred person is added to the invitee list and the saved WordPress invitation is sent automatically. The invite option is unavailable once the current Attending RSVP count reaches event capacity.</p>
+                </section>
+
+                                <section class="freedomofassembly-admin-card" id="freedomofassembly-registration-notices" data-foa-panel="registration">
+                    <h2>Notices</h2>
+                    <p><label><input type="checkbox" id="freedomofassembly-include-registration-notices" value="1" > <strong>Include Notice(s)</strong></label></p>
+                    <p class="description">Selected statements are combined into one paragraph beginning with <strong>Notice:</strong>. Notices do not request or store an attendee response.</p>
+                    <div id="freedomofassembly-registration-notices-editor" hidden>
+                        <p class="description">Select the statements to include, edit them if needed, and drag them into the desired order. No statements are selected when notices are first enabled.</p>
+                        <div id="freedomofassembly-registration-notices-list">
+                            <div class="freedomofassembly-registration-notice-row">
+                                <input type="hidden" class="freedomofassembly-notice-field-input" name="fields[0][type]" value="notice">
+                                <input type="hidden" class="freedomofassembly-notice-field-input" name="fields[0][label]" value="Notice">
+                                <input type="hidden" class="freedomofassembly-notice-field-input" name="fields[0][key]" value="notice">
+                                <div class="freedomofassembly-notice-items" data-existing-options="[]" data-existing-names="[]"></div>
+                                <p><button type="button" class="button" id="freedomofassembly-add-custom-notice">Add custom notice</button></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" id="freedomofassembly-additional-registration-fields" data-foa-panel="registration">
+                    <h2>Additional registration fields</h2>
+                    <p><label><input type="checkbox" id="freedomofassembly-use-additional-registration-fields" name="additional_fields_enabled" value="1" > <strong>Use additional registration fields</strong></label></p>
+                    <p class="description">Add only attendee-input fields that are reasonably necessary to administer the event. New or materially changed fields require confirmation before they can be saved.</p>
+                    <div id="freedomofassembly-additional-registration-fields-editor" hidden>
+                        <div class="freedomofassembly-fields-toolbar"><h4>Configured fields</h4><div><button type="button" class="button" id="freedomofassembly-add-registration-field">Add input field</button></div></div>
+                        <div id="freedomofassembly-registration-fields-list">
+                                                </div>
+                    </div>
+                    <input type="hidden" name="freedomofassembly_field_compliance_confirmed" id="freedomofassembly-field-compliance-confirmed" value="0">
+                    <div id="freedomofassembly-compliance-modal" class="freedomofassembly-compliance-modal" hidden><div class="freedomofassembly-compliance-dialog" role="dialog" aria-modal="true" aria-labelledby="freedomofassembly-compliance-title"><h2 id="freedomofassembly-compliance-title">Confirm permitted registration information</h2><p>Before saving new or materially changed attendee-input fields, confirm that they do not request the following information.</p>
+                    <label><input type="checkbox" class="freedomofassembly-compliance-check"> Racial or ethnic origin, political opinions, religious or philosophical beliefs, or trade-union membership.</label>
+                    <label><input type="checkbox" class="freedomofassembly-compliance-check"> Genetic or biometric data used to uniquely identify an individual.</label>
+                    <label><input type="checkbox" class="freedomofassembly-compliance-check"> Health information, sex life or sexual orientation.</label>
+                    <label><input type="checkbox" class="freedomofassembly-compliance-check"> Criminal convictions, offences or related security measures.</label>
+                    <label><input type="checkbox" class="freedomofassembly-compliance-check"> Each field is reasonably necessary to administer this event.</label>
+                    <p class="description">Confirmation will be recorded as <strong>Test Admin (testadmin)</strong> with the event, field configuration, user ID and timestamp.</p><div class="freedomofassembly-compliance-actions"><button type="button" class="button button-primary" id="freedomofassembly-confirm-compliance">Confirm and save</button><button type="button" class="button" id="freedomofassembly-cancel-compliance">Cancel</button></div></div></div>
+                </section>
+
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="registration">
+                    <h2>Internal response notification</h2>
+                    <p class="description">A notification is sent after each submitted response. Separate multiple CC or BCC addresses with commas.</p>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>To<input type="email" name="notification_to" value=""></label></p>
+                        <p><label>CC<input name="notification_cc" value=""></label></p>
+                        <p><label>BCC<input name="notification_bcc" value=""></label></p>
+                    </div>
+                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="design">
+                    <h2>Optional content below the response section</h2>
+                    <p>Leave blank to omit this section from the public event page.</p>
+                    <textarea id="freedomofassembly_post_rsvp_content" name="post_rsvp_content"></textarea>                </section>
+
+                <section class="freedomofassembly-admin-card" data-foa-panel="registration">
+                    <h2>Public messages</h2>
+                    <p><label>Unrecognized email message<textarea name="unrecognized_message" rows="3">We could not find this email address on the invitation list. Please use the email address to which your invitation was sent or contact the event team.</textarea></label></p>
+                    <p><label>Attending confirmation message<textarea name="confirmation_message" rows="3">We look forward to seeing you.</textarea></label></p>
+                    <p><label>Decline message<textarea name="decline_message" rows="3">Thank you for letting us know. We hope to see you at another event soon.</textarea></label></p>
+                </section>
+                <div class="foa-save-bar"><span class="foa-save-state" aria-live="polite">Saved settings</span><button class="button button-primary" type="submit">Save event settings</button></div>
+            </form>
+                </div>
+                <aside class="freedomofassembly-event-preview-panel" id="foa-live-preview">
+                    <div class="freedomofassembly-event-preview-toolbar">
+                        <strong>Live preview</strong>
+                        <div><button type="button" class="button" data-foa-event-preview-toggle aria-controls="foa-live-preview" hidden>Hide</button> <button type="button" class="button freedomofassembly-preview-width is-active" data-width="desktop">Desktop</button> <button type="button" class="button freedomofassembly-preview-width" data-width="mobile">Mobile</button></div>
+                    </div>
+                    <label class="freedomofassembly-preview-state-label" for="freedomofassembly-event-preview-state">Visitor view</label>
+                    <select id="freedomofassembly-event-preview-state">
+                        <option value="lookup">Initial email-entry screen</option>
+                        <option value="form">Attendee response form</option>
+                        <option value="confirmation">Accepted confirmation</option>
+                        <option value="decline">Declined confirmation</option>
+                        <option value="not_open">Registration not yet open</option>
+                        <option value="closed">Registration closed</option>
+                    </select>
+                    <div id="freedomofassembly-event-preview-shell" class="freedomofassembly-event-preview-shell" aria-live="polite">
+                        <div class="freedomofassembly-event-preview-loading">Loading the actual event page…</div>
+                        <iframe id="freedomofassembly-event-preview-frame" title="Live event page preview" sandbox="allow-same-origin allow-scripts"></iframe>
+                    </div>
+                    <p class="description">This preview uses the actual event-page renderer and reflects unsaved settings. Forms and links are disabled.</p>
+                </aside>
+            </div>
+            <section class="freedomofassembly-admin-card" data-foa-panel="details">
+                <h2>Event page</h2>
+                <p>The plugin uses the theme's standard page shell and a shortcode. A dedicated Divi Theme Builder template may also be assigned if desired.</p>
+                                    <p>Draft page: <a href="https://example.test/wp-admin/admin.php?event_id=1&amp;page=freedomofassembly-event">Test page</a></p>
+                                        <p><a class="button" href="https://example.test/event-1" target="_blank" rel="noopener">View published page</a></p>
+                            </section>
+        </div>
+        <script type="text/template" id="freedomofassembly-registration-field-template"><div class="freedomofassembly-registration-field-row" data-original-hash=""><span class="dashicons dashicons-move freedomofassembly-field-handle"></span><div class="freedomofassembly-admin-form-grid"><p><label>Label<input name="fields[__INDEX__][label]" required></label></p><p><label>Type<select name="fields[__INDEX__][type]"><option value="text">Single-line text</option><option value="textarea">Multi-line text</option><option value="email">Email</option><option value="secondary_email">Secondary email</option><option value="tel">International phone</option><option value="address">Mailing address</option><option value="number">Number</option><option value="date">Date</option><option value="time">Time</option><option value="select">Dropdown</option><option value="radio">Radio buttons</option><option value="checkboxes">Checkboxes</option></select></label></p><p><label>Internal key<input name="fields[__INDEX__][key]" placeholder="auto-generated if blank"></label></p><p><label>Help text<input name="fields[__INDEX__][help]"></label></p><p class="freedomofassembly-field-wide freedomofassembly-field-options"><label>Options (one per line)<textarea name="fields[__INDEX__][options]" rows="4"></textarea></label></p><p><label><input type="checkbox" name="fields[__INDEX__][required]" value="1"> Required</label></p><p><label><input type="checkbox" name="fields[__INDEX__][attending_only]" value="1" checked> Show only when attending</label></p></div><div class="freedomofassembly-field-actions"><button type="button" class="button button-primary freedomofassembly-save-registration-field">Save this field</button> <button type="button" class="button freedomofassembly-remove-registration-field">Delete field</button></div></div></script>
+        

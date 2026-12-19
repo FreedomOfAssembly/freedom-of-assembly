@@ -1,0 +1,78 @@
+        <div class="wrap freedomofassembly-admin-wrap">
+            <h1>Event templates</h1>
+                        <p>Presets provide starting settings for new events only. Changing a preset never updates existing, duplicated or archived events.</p>
+            <div class="freedomofassembly-admin-grid">
+                <section class="freedomofassembly-admin-card">
+                    <h2>Create preset from an event</h2>
+                    <p>Use an existing event as the complete preset editor. Save the event first, then capture its current page, form, email and design settings.</p>
+                    <form method="post" action="https://example.test/wp-admin/admin-post.php">
+                        <input type="hidden" name="nonce" value="stub">                        <input type="hidden" name="action" value="freedomofassembly_create_preset">
+                        <p><label>Preset name<br><input class="regular-text" name="preset_name" required></label></p>
+                        <p><label>Description<br><textarea class="large-text" rows="3" name="preset_description"></textarea></label></p>
+                        <p><label>Source event<br><select name="event_id" required><option value="1" selected="selected">With photograph</option><option value="2" >Without photograph</option></select></label></p>
+                        <button class="button button-primary">Create Preset</button>
+                    </form>
+                </section>
+                <section class="freedomofassembly-admin-card">
+                    <h2>How preset changes work</h2>
+                    <ul>
+                        <li>Built-in presets are protected; duplicate one to customize it.</li>
+                        <li>Custom presets can be renamed or refreshed from any saved event.</li>
+                        <li>Archived presets are unavailable when creating a new event but remain recoverable.</li>
+                        <li>Deleting a custom preset does not affect events already created from it.</li>
+                    </ul>
+                </section>
+            </div>
+            <section class="freedomofassembly-admin-card freedomofassembly-admin-card-wide">
+                <h2>Available templates</h2>
+                <div class="foa-library-tools" id="foa-preset-tools" hidden><label>Search templates <input type="search" id="foa-preset-search"></label><label>Type <select id="foa-preset-filter"><option value="all">All types</option><option value="built-in">Built-in</option><option value="custom">Custom</option></select></label><span id="foa-preset-count" aria-live="polite"></span></div>
+                <div class="freedomofassembly-table-wrap"><table id="foa-preset-table" class="widefat striped"><thead><tr><th>Preset</th><th>Type</th><th>Status</th><th>Summary</th><th>Actions</th></tr></thead><tbody>
+                                    <tr data-preset-type="built-in">
+                        <td><div class="foa-preset-thumb" style="background:#f6f2eb;color:#061c2b"><div class="foa-preset-thumb-hero" style="background-color:#061c2b;color:#ffffff"><img alt="" src="https://example.test/photo.jpg"><strong>Invitation-Only Reception</strong><span style="background:#00aacc;color:white">Confirm your attendance</span></div><small>Event details</small><div class="foa-preset-swatches"><i style="background:#061c2b"></i><i style="background:#00aacc"></i><i style="background:#f6f2eb"></i><i style="background:#061c2b"></i></div></div><strong>Invitation-Only Reception</strong><br><span class="description">Private reception with invitee lookup, Yes/No RSVP and calendar links.</span></td>
+                        <td>Built-in</td>
+                        <td>Active</td>
+                        <td>Invitation only · Rsvp · Calendar on</td>
+                        <td><div class="freedomofassembly-event-row-actions">
+                            <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_duplicate_preset"><input type="hidden" name="preset_id" value="invitation-only-reception"><input type="hidden" name="preset_name" value="Invitation-Only Reception Copy"><button class="button button-small">Duplicate</button></form>
+                                                    </div></td>
+                    </tr>
+                                    <tr data-preset-type="built-in">
+                        <td><div class="foa-preset-thumb" style="background:#f6f2eb;color:#061c2b"><div class="foa-preset-thumb-hero" style="background-color:#061c2b;color:#ffffff"><img alt="" src="https://example.test/photo.jpg"><strong>Public RSVP</strong><span style="background:#00aacc;color:white">Register</span></div><small>Event details</small><div class="foa-preset-swatches"><i style="background:#061c2b"></i><i style="background:#00aacc"></i><i style="background:#f6f2eb"></i><i style="background:#061c2b"></i></div></div><strong>Public RSVP</strong><br><span class="description">Open registration with Yes/No attendance response and calendar links.</span></td>
+                        <td>Built-in</td>
+                        <td>Active</td>
+                        <td>Public · Rsvp · Calendar on</td>
+                        <td><div class="freedomofassembly-event-row-actions">
+                            <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_duplicate_preset"><input type="hidden" name="preset_id" value="public-rsvp"><input type="hidden" name="preset_name" value="Public RSVP Copy"><button class="button button-small">Duplicate</button></form>
+                                                    </div></td>
+                    </tr>
+                                    <tr data-preset-type="built-in">
+                        <td><div class="foa-preset-thumb" style="background:#f6f2eb;color:#061c2b"><div class="foa-preset-thumb-hero" style="background-color:#061c2b;color:#ffffff"><img alt="" src="https://example.test/photo.jpg"><strong>Connect with the event organizer</strong><span style="background:#00aacc;color:white">Connect with us</span></div><small>Event details</small><div class="foa-preset-swatches"><i style="background:#061c2b"></i><i style="background:#00aacc"></i><i style="background:#f6f2eb"></i><i style="background:#061c2b"></i></div></div><strong>Connect With Us</strong><br><span class="description">Public contact-interest form without automatic meeting scheduling.</span></td>
+                        <td>Built-in</td>
+                        <td>Active</td>
+                        <td>Public · Connect · Calendar off</td>
+                        <td><div class="freedomofassembly-event-row-actions">
+                            <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_duplicate_preset"><input type="hidden" name="preset_id" value="connect-with-us"><input type="hidden" name="preset_name" value="Connect With Us Copy"><button class="button button-small">Duplicate</button></form>
+                                                    </div></td>
+                    </tr>
+                                    <tr data-preset-type="built-in">
+                        <td><div class="foa-preset-thumb" style="background:#f6f2eb;color:#061c2b"><div class="foa-preset-thumb-hero" style="background-color:#061c2b;color:#ffffff"><img alt="" src="https://example.test/photo.jpg"><strong>Stay connected</strong><span style="background:#00aacc;color:white">Indicate interest</span></div><small>Event details</small><div class="foa-preset-swatches"><i style="background:#061c2b"></i><i style="background:#00aacc"></i><i style="background:#f6f2eb"></i><i style="background:#061c2b"></i></div></div><strong>Indicate Interest</strong><br><span class="description">Simple public interest form without a required date or time.</span></td>
+                        <td>Built-in</td>
+                        <td>Active</td>
+                        <td>Public · Interest · Calendar off</td>
+                        <td><div class="freedomofassembly-event-row-actions">
+                            <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_duplicate_preset"><input type="hidden" name="preset_id" value="indicate-interest"><input type="hidden" name="preset_name" value="Indicate Interest Copy"><button class="button button-small">Duplicate</button></form>
+                                                    </div></td>
+                    </tr>
+                                    <tr data-preset-type="built-in">
+                        <td><div class="foa-preset-thumb" style="background:#f6f2eb;color:#061c2b"><div class="foa-preset-thumb-hero" style="background-color:#061c2b;color:#ffffff"><img alt="" src="https://example.test/photo.jpg"><strong>Custom Event</strong><span style="background:#00aacc;color:white">Confirm your attendance</span></div><small>Event details</small><div class="foa-preset-swatches"><i style="background:#061c2b"></i><i style="background:#00aacc"></i><i style="background:#f6f2eb"></i><i style="background:#061c2b"></i></div></div><strong>Custom Event</strong><br><span class="description">Neutral Freedom of Assembly-branded starting point with all supported settings available.</span></td>
+                        <td>Built-in</td>
+                        <td>Active</td>
+                        <td>Invitation only · Rsvp · Calendar on</td>
+                        <td><div class="freedomofassembly-event-row-actions">
+                            <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_duplicate_preset"><input type="hidden" name="preset_id" value="custom-event"><input type="hidden" name="preset_name" value="Custom Event Copy"><button class="button button-small">Duplicate</button></form>
+                                                    </div></td>
+                    </tr>
+                                </tbody></table></div>
+            </section>
+        </div>
+        

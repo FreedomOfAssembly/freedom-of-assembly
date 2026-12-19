@@ -1,0 +1,16 @@
+# Local and generated files
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+*.log
+*.zip
+node_modules/
+__pycache__/
+.pytest_cache/
+playwright-report/
+test-results/
+wp-config.php
+*.sql
+*.sql.gz

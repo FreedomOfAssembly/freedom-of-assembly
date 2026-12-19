@@ -1,0 +1,13 @@
+== Screenshots ==
+
+1. Event dashboard — manage published and draft events and review key event metrics.
+2. Guided event setup — select a preset template and apply company branding.
+3. Branded event page — a responsive public-facing invitation with event information.
+4. Events Hub calendar — browse events by month.
+5. Events Hub cards — showcase upcoming events with imagery and event details.
+6. Guest management — review RSVP totals, filter invitations, and import or export guest data.
+7. Complimentary admission ticket — personalized guest and event information (live QR code and admission number intentionally excluded).
+8. Attendance and check-in — view attendance totals, scan tickets, check in by code, and export a roster.
+9. Company branding — maintain multiple organizer profiles with logos and color palettes.
+10. Searchable user guides — administrator, coordinator, and contributor documentation.
+11. Site and company setup — ten-step onboarding wizard for website, branding, email, data, access, venues, ticketing and more.

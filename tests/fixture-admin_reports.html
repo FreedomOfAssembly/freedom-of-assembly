@@ -1,0 +1,38 @@
+        <div class="wrap freedomofassembly-admin-wrap">
+            <div class="foa-page-header"><h1>Reports &amp; exports</h1><div class="foa-header-actions"><a class="button button-primary" href="https://example.test/wp-admin/admin-post.php?action=freedomofassembly_export_csv&amp;event_id=1&amp;status=all&amp;invite_status=all&amp;host=&amp;s=&amp;nonce=stub">Download filtered CSV</a></div></div>
+                                    <div class="foa-dashboard-stats foa-report-stats">
+                                <div class="foa-dashboard-stat"><span>Matching records</span><strong>1</strong></div>
+                                <div class="foa-dashboard-stat"><span>Positive responses</span><strong>1</strong></div>
+                                <div class="foa-dashboard-stat"><span>Declined</span><strong>0</strong></div>
+                                <div class="foa-dashboard-stat"><span>No response</span><strong>0</strong></div>
+                            </div>
+            <section class="freedomofassembly-admin-card" data-default-open="true">
+                <h2>Filter and export</h2>
+                <form method="get" class="freedomofassembly-filter-bar">
+                    <input type="hidden" name="page" value="freedomofassembly-reports"><input type="hidden" name="event_id" value="1">
+                    <select name="status" aria-label="RSVP status"><option value="all" selected="selected">All RSVP statuses</option><option value="attending" >Attending</option><option value="not_attending" >Not attending</option><option value="no_response" >No response</option></select>
+                    <select name="invite_status" aria-label="Invitation status"><option value="all" selected="selected">All invitation statuses</option><option value="unsent" >Not sent</option><option value="queued" >Queued for WordPress</option><option value="sent_wordpress" >Sent via WordPress</option><option value="sent_outlook" >Sent via Outlook</option><option value="failed" >Send failed</option></select>
+                    <input aria-label="Invited by" name="host" value="" placeholder="Invited by">
+                    <input aria-label="Search guests" name="s" value="" placeholder="Search name, email or organization">
+                    <button class="button">Show report</button>
+                    <a class="button" href="https://example.test/wp-admin/admin.php?event_id=1&amp;page=freedomofassembly-reports">Reset</a>
+
+                </form>
+                <p><strong>1</strong> record shown. The download contains the same filtered records and columns displayed below, plus internal notes.</p>
+                <div class="freedomofassembly-table-wrap">
+                    <table class="widefat striped freedomofassembly-report-table"><thead><tr><th>Name</th><th>Email</th><th>Organization</th><th>Invited by</th><th>RSVP status</th><th>Invitation status</th><th>Response date</th><th>Flags</th></tr></thead><tbody>
+                                                                <tr>
+                            <td>Synthetic Guest</td>
+                            <td>test@example.test</td>
+                            <td>Test company</td>
+                            <td></td>
+                            <td><span class="freedomofassembly-status freedomofassembly-status-attending">attending</span></td>
+                            <td>Not sent</td>
+                            <td>—</td>
+                            <td>—</td>
+                        </tr>
+                                        </tbody></table>
+                </div>
+            </section>
+        </div>
+        

@@ -1,0 +1,239 @@
+        <div class="wrap freedomofassembly-admin-wrap">
+            <div class="foa-page-header"><h1>Email designer</h1><div class="foa-header-actions"><a class="button" href="#foa-email-save">Edit message design</a><a class="button" href="#foa-email-test">Send test email</a><a class="button" href="#freedomofassembly-word-documents">Mail-merge files</a></div></div>
+                        
+            <section class="freedomofassembly-admin-card freedomofassembly-collapsible-card" data-default-open="false">
+                <h2>WordPress mail connector</h2>
+                <p>This event plugin sends through WordPress <code>wp_mail()</code>. The configured event identity is <strong>your configured WordPress mail sender</strong>, with replies directed to the separate Reply-To mailbox below. A tested SMTP or Microsoft 365 connector still controls authenticated delivery.</p>
+            </section>
+
+            <section class="freedomofassembly-admin-card freedomofassembly-collapsible-card" data-default-open="false" id="freedomofassembly-word-documents">
+                <h2>Outlook mail-merge documents</h2>
+                <p class="freedomofassembly-context-help-row"><a class="freedomofassembly-context-help" href="https://example.test/wp-admin/admin.php?event_id=1&amp;page=freedomofassembly-help#guide-outlook">How to use this section</a></p>
+                <p>Save the email settings below, then download either the Word-formatted invitation or reminder generated from the corresponding saved design. The Word documents now contain the event RSVP and unsubscribe links directly; the recipient CSV is used for contact personalization and automatically excludes globally unsubscribed addresses.</p>
+                <p class="freedomofassembly-button-row"><a class="button button-primary" href="https://example.test/wp-admin/admin-post.php?action=freedomofassembly_download_mail_merge_template&amp;event_id=1&amp;nonce=stub">Download invitation for mail merge</a> <a class="button" href="https://example.test/wp-admin/admin-post.php?action=freedomofassembly_download_reminder_mail_merge_template&amp;event_id=1&amp;nonce=stub">Download reminder for mail merge</a> <a class="button" href="https://example.test/wp-admin/admin-post.php?action=freedomofassembly_export_mail_merge&amp;event_id=1&amp;nonce=stub">Download invitation recipient CSV</a></p>
+                <div class="freedomofassembly-admin-form-grid">
+                    <p><label><strong>Invitation subject to paste into Word</strong><input type="text" readonly value="Invitation: With photograph" onclick="this.select();"></label></p>
+                    <p><label><strong>Reminder subject to paste into Word</strong><input type="text" readonly value="Reminder: With photograph — Tuesday, January 1, 2030" onclick="this.select();"></label></p>
+                </div>
+                                <ol>
+                    <li>Open the selected Word document in the desktop version of Microsoft Word.</li>
+                    <li>Choose <strong>Mailings &gt; Select Recipients &gt; Use an Existing List</strong>, then select the matching recipient CSV downloaded from Invitees or Reminders.</li>
+                    <li>Choose <strong>Mailings &gt; Preview Results</strong> and confirm the greeting, links, logo and banner for several recipients.</li>
+                    <li>Choose <strong>Finish &amp; Merge &gt; Send Email Messages</strong>, select <strong>Email Address</strong> for To, paste the corresponding subject above, and select HTML format.</li>
+                </ol>
+                <p class="description">Word and Outlook may make minor spacing or font substitutions, but each generated document is designed to closely follow its saved Freedom of Assembly email template.</p>
+            </section>
+
+            <p><a class="button" href="https://example.test/wp-admin/admin.php?event_id=1&amp;foa_step=details&amp;foa_tab=details&amp;page=freedomofassembly-event">Start guided event setup</a></p><details class="foa-workflow-card"><summary>Default email header image</summary><form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="foa_event_media"><input type="hidden" name="event_id" value="1"><input type="hidden" name="media_field" value="header"><span class="foa-media"><input type="hidden" name="media_id" value="0"><span class="foa-media-preview"><span class="foa-no-image">No image selected</span></span><span class="foa-media-actions"><button type="button" class="button foa-media-pick">Select / upload</button> <button type="button" class="button foa-media-clear">Remove</button></span></span><p>Used when an individual email has no header override.</p><p><button class="button button-primary">Save image</button></p></form></details>            <form method="post" action="https://example.test/wp-admin/admin-post.php" class="freedomofassembly-settings-form freedomofassembly-email-designer-form" id="foa-email-save">
+                                <input type="hidden" name="nonce" value="stub">                <input type="hidden" name="action" value="freedomofassembly_save_email_settings">
+                <input type="hidden" name="event_id" value="1">
+
+                <div class="foa-editor-section-tabs" id="foa-email-tabs" hidden>
+                    <nav aria-label="Email editor sections"><button class="button" type="button" data-foa-email-tab="invitation" aria-pressed="false">Invitation</button><button class="button" type="button" data-foa-email-tab="confirmation" aria-pressed="false">Confirmation</button><button class="button" type="button" data-foa-email-tab="reminder" aria-pressed="false">Reminder</button><button class="button" type="button" data-foa-email-tab="branding" aria-pressed="false">Branding &amp; images</button><button class="button" type="button" data-foa-email-tab="style" aria-pressed="false">Typography &amp; colors</button><button class="button" type="button" data-foa-email-tab="shared" aria-pressed="false">Signoff &amp; footer</button><button class="button" type="button" data-foa-email-tab="delivery" aria-pressed="false">Delivery</button></nav>
+                    <button type="button" class="button" id="foa-email-preview-toggle" aria-controls="foa-email-live-preview" aria-expanded="true">Hide live preview</button>
+                </div>
+                <section class="freedomofassembly-admin-card" data-foa-email-panel="delivery" data-default-open="true">
+                    <h2>Delivery and replies</h2>
+                    <div class="freedomofassembly-admin-form-grid">
+                        <p><label>From name<input value="WordPress mail configuration" readonly></label></p>
+                        <p><label>From email<input type="text" value="Managed by WordPress" readonly></label></p>
+                        <p><label>Reply-To name<input name="reply_to_name" value="Freedom of Assembly" placeholder="Freedom of Assembly"></label></p>
+                        <p><label>Reply-To email<input type="email" name="reply_to_email" value="" placeholder="the event organizer"></label></p>
+                        <p><label>Invitation batch size<input type="number" min="1" max="100" name="batch_size" value="20"></label><small>Number handed to WordPress during each batch run.</small></p>
+                        <p><label>Minutes between batches<input type="number" min="1" max="1440" name="batch_interval_minutes" value="10"></label><small>Used only for invitations sent through WordPress.</small></p>
+                        <p><label>Maximum invitations in any rolling 24 hours<input type="number" min="1" max="2000" name="batch_daily_limit" value="300"></label><small>Leave headroom for confirmations and other website mail.</small></p>
+                    </div>
+                    <p><strong>Important:</strong> WordPress and the active mail connector control the sender. Freedom of Assembly supplies an optional Reply-To address.</p>
+                </section>
+
+                <div id="freedomofassembly-email-designer" class="freedomofassembly-email-designer" data-preview="{&quot;eventName&quot;:&quot;With photograph&quot;,&quot;eventDate&quot;:&quot;Tuesday, January 1, 2030&quot;,&quot;eventTime&quot;:&quot;5:00 PM\u20138:00 PM UTC&quot;,&quot;venue&quot;:&quot;Test&quot;,&quot;eventAddress&quot;:&quot;&quot;,&quot;eventLink&quot;:&quot;https:\/\/example.test\/event-1&quot;,&quot;privacyLink&quot;:&quot;&quot;,&quot;privacyLinkText&quot;:&quot;Privacy Notice&quot;,&quot;termsLink&quot;:&quot;&quot;,&quot;termsLinkText&quot;:&quot;Terms of Use&quot;,&quot;groupWebsite&quot;:&quot;https:\/\/example.test\/&quot;,&quot;groupWebsiteText&quot;:&quot;website&quot;,&quot;legalDisclaimer&quot;:&quot;&quot;,&quot;replyToEmail&quot;:&quot;&quot;,&quot;mapsUrl&quot;:&quot;&quot;,&quot;googleCalendarLink&quot;:&quot;https:\/\/calendar.google.com\/calendar\/render?action=TEMPLATE&amp;text=With+photograph&amp;dates=20300101T170000Z%2F20300101T200000Z&amp;details=Test+%E2%80%94+&amp;location=Test%2C+&amp;ctz=UTC&quot;,&quot;outlookCalendarLink&quot;:&quot;https:\/\/outlook.office.com\/calendar\/0\/deeplink\/compose?path=%2Fcalendar%2Faction%2Fcompose&amp;rru=addevent&amp;subject=With+photograph&amp;startdt=2030-01-01T17%3A00%3A00%2B00%3A00&amp;enddt=2030-01-01T20%3A00%3A00%2B00%3A00&amp;body=Test+%E2%80%94+&amp;location=Test%2C+&quot;,&quot;icsLink&quot;:&quot;https:\/\/example.test\/wp-admin\/admin-post.php?action=freedomofassembly_event_ics&amp;event_id=1&quot;,&quot;manageLink&quot;:&quot;https:\/\/example.test\/event-1&quot;,&quot;unsubscribeLink&quot;:&quot;https:\/\/example.test\/event-1&quot;,&quot;unsubscribeLinkText&quot;:&quot;Unsubscribe from future the event organizer event invitations&quot;,&quot;unsubscribeEnabled&quot;:true}">
+                    <div class="freedomofassembly-email-controls">
+                        <section class="freedomofassembly-admin-card" data-foa-email-panel="branding" data-default-open="true">
+                            <h2>Email branding</h2>
+                            <p>The email renders at 600 px wide. Prepare the banner at <strong>1200 × 400 px</strong> for crisp display and the combined logo at approximately <strong>500 × 150 px</strong>, preferably exported at 96 ppi; it will be scaled proportionally for Outlook and mobile devices.</p>
+                            <div class="freedomofassembly-logo-settings">
+                                <div>
+                                    <h3>Header logo</h3>
+                                    <input type="hidden" id="email_logo_id" name="email_logo_id" value="0" data-url="">
+                                    <button type="button" class="button freedomofassembly-select-logo" data-target="#email_logo_id" data-preview="#email-logo-preview" data-title="Select email header logo" data-button="Use this logo">Select or replace logo</button>
+                                    <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#email_logo_id" data-preview="#email-logo-preview">Clear</button>
+                                    <div id="email-logo-preview" class="freedomofassembly-logo-preview"></div>
+                                    <p><label>Rendered logo width (px)<input type="number" name="email_logo_max_width" min="80" max="400" value="250"></label></p>
+                                </div>
+                                <div>
+                                    <h3>Invitation banner</h3>
+                                    <input type="hidden" id="invitation_banner_id" name="invitation_banner_id" value="0" data-url="">
+                                    <button type="button" class="button freedomofassembly-select-logo" data-target="#invitation_banner_id" data-preview="#invitation-banner-preview" data-title="Select invitation banner image" data-button="Use this banner">Select or replace banner</button>
+                                    <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#invitation_banner_id" data-preview="#invitation-banner-preview">Clear</button>
+                                    <div id="invitation-banner-preview" class="freedomofassembly-logo-preview freedomofassembly-banner-preview"></div>
+                                    <p><label>Alternative text<input name="invitation_banner_alt_text" value="" placeholder="Optional description"></label></p>
+                                </div>
+                                <div>
+                                    <h3>Attending confirmation banner</h3>
+                                    <input type="hidden" id="confirmation_banner_id" name="confirmation_banner_id" value="0" data-url="">
+                                    <button type="button" class="button freedomofassembly-select-logo" data-target="#confirmation_banner_id" data-preview="#confirmation-banner-preview" data-title="Select confirmation banner image" data-button="Use this banner">Select or replace banner</button>
+                                    <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#confirmation_banner_id" data-preview="#confirmation-banner-preview">Clear</button>
+                                    <div id="confirmation-banner-preview" class="freedomofassembly-logo-preview freedomofassembly-banner-preview"></div>
+                                    <p><label>Alternative text<input name="confirmation_banner_alt_text" value="" placeholder="Optional description"></label></p>
+                                </div>
+                                <div>
+                                    <h3>Reminder banner</h3>
+                                    <input type="hidden" id="reminder_banner_id" name="reminder_banner_id" value="0" data-url="">
+                                    <button type="button" class="button freedomofassembly-select-logo" data-target="#reminder_banner_id" data-preview="#reminder-banner-preview" data-title="Select reminder banner image" data-button="Use this banner">Select or replace banner</button>
+                                    <button type="button" class="button-link-delete freedomofassembly-clear-logo" data-target="#reminder_banner_id" data-preview="#reminder-banner-preview">Clear</button>
+                                    <div id="reminder-banner-preview" class="freedomofassembly-logo-preview freedomofassembly-banner-preview"></div>
+                                    <p><label>Alternative text<input name="reminder_banner_alt_text" value="" placeholder="Optional description"></label></p>
+                                </div>
+                            </div>
+                        </section>
+
+                <section class="freedomofassembly-admin-card freedomofassembly-token-card" data-default-open="false">
+                    <h2>Reusable email tokens</h2>
+                    <p>Use these placeholders in subjects, headings, bodies, button text, the signoff or the legal footer. Click a token to insert it into the field you most recently selected.</p>
+                    <div class="freedomofassembly-token-list">
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{first_name}" title="First name">{first_name}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{last_name}" title="Last name">{last_name}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{full_name}" title="Full name">{full_name}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{organization}" title="Organization">{organization}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{email}" title="Email address">{email}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{event_name}" title="Event name">{event_name}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{event_date}" title="Event date">{event_date}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{event_time}" title="Event time">{event_time}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{venue}" title="Venue">{venue}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{event_address}" title="Venue address">{event_address}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{rsvp_link}" title="RSVP page URL">{rsvp_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{event_link}" title="Event page URL">{event_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{manage_rsvp_link}" title="Secure RSVP-management URL">{manage_rsvp_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{unsubscribe_link}" title="Personal unsubscribe URL">{unsubscribe_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{google_calendar_link}" title="Google Calendar URL">{google_calendar_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{outlook_calendar_link}" title="Outlook Calendar URL">{outlook_calendar_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{ics_link}" title="Downloadable calendar file URL">{ics_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{privacy_link}" title="Linked Privacy Notice">{privacy_link}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{privacy_notice}" title="Linked Privacy Notice text">{privacy_notice}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{terms_of_use}" title="Linked Terms text">{terms_of_use}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{group_website}" title="Linked Freedom of Assembly group website text">{group_website}</button>
+                                                    <button type="button" class="freedomofassembly-token-chip" data-token="{reply_to_email}" title="Reply-To email">{reply_to_email}</button>
+                                            </div>
+                    <p><small>Example preview data uses Alex Morgan of Example Aviation. Tokens are supported in subjects, headings, greetings, body copy, buttons, signoff and legal text. Unsupported placeholders are removed from live emails.</small></p>
+                </section>
+
+                        <section class="freedomofassembly-admin-card freedomofassembly-template-card" data-template="invitation" data-foa-email-panel="invitation" data-default-open="true">
+                            <h2>Invitation email</h2>
+                            <p>The event date, time, plain-text venue and RSVP button are added automatically.</p>
+                            <div class="freedomofassembly-admin-form-grid">
+                                <p class="freedomofassembly-field-wide"><label>Subject<input name="invitation_subject" value="Invitation: With photograph" required></label><small>Reusable tokens may be used in the subject.</small></p>
+                                <p class="freedomofassembly-field-wide"><label>Heading<input name="invitation_heading" value="Please join the event organizer" required></label><small>Reusable tokens may be used in the heading.</small></p>
+                                <p><label>Greeting<select name="invitation_greeting_mode"><option value="none" >No greeting</option><option value="first_name" selected="selected">First name only</option><option value="custom" >Custom greeting</option></select></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Custom greeting<input name="invitation_greeting" value="{first_name}," placeholder="Hello {first_name},"></label><small>Used only when Custom greeting is selected.</small></p>
+                                <p class="freedomofassembly-field-wide"><label>Body<textarea name="invitation_body" rows="8" required>We hope you will join us for {event_name}.</textarea><small>Basic HTML links and formatting are supported.</small></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Button text<input name="invitation_button_text" value="RSVP" required></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Optional message below RSVP button<textarea name="invitation_post_rsvp" rows="4">Attendance is limited. Please RSVP using the email address to which your invitation was sent.</textarea><small>Appears after the RSVP button and before the shared signoff. Leave blank to omit it.</small></label></p>
+                            </div>
+                        </section>
+
+                        <section class="freedomofassembly-admin-card freedomofassembly-template-card" data-template="confirmation" data-foa-email-panel="confirmation" data-default-open="true">
+                            <h2>Attending confirmation email</h2>
+                            <p>The event date, time, plain-text venue, Add to Calendar links and secure RSVP-management button are added automatically.</p>
+                            <div class="freedomofassembly-admin-form-grid">
+                                <p class="freedomofassembly-field-wide"><label>Subject<input name="confirmation_subject" value="Your attendance is confirmed for With photograph" required></label><small>Reusable tokens may be used in the subject.</small></p>
+                                <p class="freedomofassembly-field-wide"><label>Heading<input name="confirmation_heading" value="Your attendance is confirmed" required></label><small>Reusable tokens may be used in the heading.</small></p>
+                                <p><label>Greeting<select name="confirmation_greeting_mode"><option value="none" selected="selected">No greeting</option><option value="first_name" >First name only</option><option value="custom" >Custom greeting</option></select></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Custom greeting<input name="confirmation_greeting" value="{first_name}," placeholder="Hello {first_name},"></label><small>Used only when Custom greeting is selected.</small></p>
+                                <p class="freedomofassembly-field-wide"><label>Body<textarea name="confirmation_body" rows="8" required>We look forward to welcoming you to {event_name}.</textarea><small>Basic HTML links and formatting are supported.</small></label></p>
+                                <p class="freedomofassembly-field-wide"><label>RSVP-management button text<input name="confirmation_button_text" value="View or change RSVP" required></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Confirmation instructions<textarea name="confirmation_instructions" rows="4">Add the event to your calendar below. Should your plans change, use the View or change RSVP link or contact us at {reply_to_email}.</textarea><small>Appears below the calendar and RSVP-management buttons. This replaces the formerly hard-coded calendar/plans-change sentence.</small></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Optional additional message below confirmation actions<textarea name="confirmation_post_rsvp" rows="4"></textarea><small>Appears after the instructions and before the shared signoff. Leave blank to omit it.</small></label></p>
+                            </div>
+                        </section>
+
+                        <section class="freedomofassembly-admin-card freedomofassembly-template-card" data-template="reminder" data-foa-email-panel="reminder" data-default-open="true">
+                            <h2>Reminder email</h2>
+                            <p>Reminder emails are never scheduled automatically. An authorized user selects recipients from Invitees and manually sends the reminder or downloads those selected records for mail merge.</p>
+                            <div class="freedomofassembly-admin-form-grid">
+                                <p class="freedomofassembly-field-wide"><label>Subject<input name="reminder_subject" value="Reminder: {event_name} — {event_date}" required></label><small>The default renders dynamically as “Reminder: &lt;&lt;event name&gt;&gt; — &lt;&lt;date&gt;&gt;.”</small></p>
+                                <p class="freedomofassembly-field-wide"><label>Heading<input name="reminder_heading" value="A reminder about {event_name}" required></label></p>
+                                <p class="freedomofassembly-field-wide"><label>Body<textarea name="reminder_body" rows="8" required>We look forward to seeing you at {event_name}. Event details are included below. Please use the link provided if you need to review or change your RSVP.</textarea><small>The event date, time, plain-text venue, calendar links and secure RSVP-management button are added automatically.</small></label></p>
+                                <p class="freedomofassembly-field-wide"><label>RSVP-management button text<input name="reminder_button_text" value="View or change RSVP" required></label></p>
+                            </div>
+                        </section>
+
+                        <section class="freedomofassembly-admin-card" data-foa-email-panel="shared" data-default-open="true">
+                            <h2>Shared signoff and global legal footer</h2>
+                            <div class="freedomofassembly-admin-form-grid">
+                                <p class="freedomofassembly-field-wide"><label>Signoff<textarea name="email_signoff" rows="4">Sincerely,
+The team at the event organizer</textarea></label></p>
+                                <div class="freedomofassembly-field-wide"><strong>Global legal disclaimer</strong><div style="margin-top:8px;padding:14px;background:#eef1f3;color:#576672;font-size:11px;line-height:1.5"></div><p><small>Managed under <a href="https://example.test/wp-admin/admin.php?page=freedomofassembly-legal">Legal &amp; Disclaimer</a>. Changes apply to every event and all future guest-facing communications.</small></p></div>
+                            </div>
+                        </section>
+
+                        <section class="freedomofassembly-admin-card" data-foa-email-panel="style" data-default-open="true">
+                            <h2>Email typography</h2>
+                            <p>These email-safe font stacks are designed to render predictably in Outlook, Gmail, Apple Mail and mobile clients.</p>
+                            <div class="freedomofassembly-admin-form-grid">
+                                <p><label>Heading font<select name="email_heading_font"><option value="sans" selected="selected">Sans serif (Arial)</option><option value="humanist" >Humanist sans serif (Verdana)</option><option value="serif" >Serif (Georgia)</option><option value="classic_serif" >Classic serif (Times)</option></select></label></p>
+                                <p><label>Body font<select name="email_body_font"><option value="sans" selected="selected">Sans serif (Arial)</option><option value="humanist" >Humanist sans serif (Verdana)</option><option value="serif" >Serif (Georgia)</option><option value="classic_serif" >Classic serif (Times)</option></select></label></p>
+                                <p><label>Button font<select name="email_button_font"><option value="sans" selected="selected">Sans serif (Arial)</option><option value="humanist" >Humanist sans serif (Verdana)</option><option value="serif" >Serif (Georgia)</option><option value="classic_serif" >Classic serif (Times)</option></select></label></p>
+                            </div>
+                        </section>
+
+                        <section class="freedomofassembly-admin-card" data-foa-email-panel="style" data-default-open="true">
+                            <h2>Email colors</h2>
+                            <div class="freedomofassembly-admin-form-grid freedomofassembly-color-grid">
+                                <p><label>Outer background<input type="color" name="email_outer_background_color" value="#f2f4f6"></label></p>
+                                <p><label>Content background<input type="color" name="email_card_background_color" value="#ffffff"></label></p>
+                                <p><label>Header background<input type="color" name="email_header_background_color" value="#061c2b"></label></p>
+                                <p><label>Header text<input type="color" name="email_header_text_color" value="#ffffff"></label></p>
+                                <p><label>Heading text<input type="color" name="email_heading_color" value="#061c2b"></label></p>
+                                <p><label>Body text<input type="color" name="email_body_text_color" value="#263746"></label></p>
+                                <p><label>Button background<input type="color" name="email_button_background_color" value="#00aacc"></label></p>
+                                <p><label>Button hover<input type="color" name="email_button_hover_color" value="#008fa8"></label></p>
+                                <p><label>Button text<input type="color" name="email_button_text_color" value="#ffffff"></label></p>
+                                <p><label>Divider<input type="color" name="email_divider_color" value="#d9e1e5"></label></p>
+                                <p><label>Footer background<input type="color" name="email_footer_background_color" value="#eef1f3"></label></p>
+                                <p><label>Footer text<input type="color" name="email_footer_text_color" value="#576672"></label></p>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="freedomofassembly-email-preview-panel" id="foa-email-live-preview">
+                        <div class="freedomofassembly-email-preview-toolbar">
+                            <label for="freedomofassembly-email-preview-type">Preview</label>
+                            <select id="freedomofassembly-email-preview-type">
+                                <option value="invitation">Invitation</option>
+                                <option value="confirmation">Attending confirmation</option><option value="reminder">Reminder</option>
+                            </select>
+                        </div>
+                        <div class="freedomofassembly-email-preview-subject"><strong>Subject:</strong> <span id="freedomofassembly-email-preview-subject"></span></div>
+                        <iframe id="freedomofassembly-email-preview-frame" title="Live email preview"></iframe>
+                        <p><small>The preview switches automatically to the template you are editing and updates as fields change. Email clients may render fonts and spacing slightly differently.</small></p>
+                    </aside>
+                </div>
+
+                <div class="foa-save-bar"><span class="foa-save-state" aria-live="polite">Saved settings</span><button class="button button-primary" type="submit">Save email settings</button></div>
+            </form>
+
+                        <section class="freedomofassembly-admin-card" id="freedomofassembly-invitation-queue">
+                <h2>Invitation batch queue</h2>
+                <p class="freedomofassembly-context-help-row"><a class="freedomofassembly-context-help" href="https://example.test/wp-admin/admin.php?event_id=1&amp;page=freedomofassembly-help#guide-wordpress-invitations">How to use this section</a></p>
+                <p>Status: <strong>Idle</strong></p>
+                <p>Total: 7 | Marked sent: 0 | Queued: 0 | Unsent: 7 | Failed after 3 attempts: 0 | WordPress invitations sent in the last 24 hours: 1</p>
+                <p>The queue processes one recipient per message. WordPress cron must run reliably; for staging and production, a server cron calling <code>wp-cron.php</code> every five minutes is preferred.</p>
+                <div class="freedomofassembly-inline-form">
+                    <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_queue_invitations"><input type="hidden" name="event_id" value="1"><button class="button button-primary">Queue all unsent invitations and start</button></form>
+                    <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_run_invitation_batch"><input type="hidden" name="event_id" value="1"><button class="button">Run next batch now</button></form>
+                    <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_pause_invitation_queue"><input type="hidden" name="event_id" value="1"><button class="button">Pause</button></form>
+                    <form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_resume_invitation_queue"><input type="hidden" name="event_id" value="1"><button class="button">Resume</button></form>
+                    <form method="post" action="https://example.test/wp-admin/admin-post.php" onsubmit="return confirm('Clear all queued invitations? Already sent invitations will remain marked sent.');"><input type="hidden" name="nonce" value="stub"><input type="hidden" name="action" value="freedomofassembly_clear_invitation_queue"><input type="hidden" name="event_id" value="1"><button class="button">Clear queue</button></form>
+                </div>
+            </section>
+
+            <section class="freedomofassembly-admin-card" id="foa-email-test" data-default-open="true">
+                <h2>Send test email</h2>
+                <p>Save the email settings first. The test uses sample token values and the currently configured WordPress mail transport.</p>
+                <form method="post" action="https://example.test/wp-admin/admin-post.php" class="freedomofassembly-inline-form">
+                    <input type="hidden" name="nonce" value="stub">                    <input type="hidden" name="action" value="freedomofassembly_send_test_email"><input type="hidden" name="event_id" value="1">
+                    <input type="email" name="test_email" placeholder="Test recipient" required><select name="email_type" id="freedomofassembly-test-email-type"><option value="invitation">Invitation</option><option value="confirmation">Attending confirmation</option><option value="reminder">Reminder</option></select><button class="button button-primary">Send test</button>
+                </form>
+            </section>
+        </div>
+        
