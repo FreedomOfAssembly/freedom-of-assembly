@@ -62,7 +62,7 @@ trait FreedomOfAssembly_V143_Invitee_Edit {
     private function invitee_edit_text( $key ) {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only used after handle_update_invitee() checks the invitee-specific admin nonce.
         if ( ! isset( $_POST[$key] ) || ! is_string( $_POST[$key] ) ) { return null; }
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only used after handle_update_invitee() checks the invitee-specific admin nonce.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only used after handle_update_invitee() checks the invitee-specific admin nonce. The caller validates each field, including exact email validation; this helper only returns the unslashed string.
         return wp_unslash( $_POST[$key] );
     }
 
@@ -134,6 +134,7 @@ trait FreedomOfAssembly_V143_Invitee_Edit {
         check_admin_referer( 'freedomofassembly_update_invitee_' . $invitee_id );
         if ( ! $event_id || ! $invitee_id ) { wp_die( 'Invalid event or invitee.' ); }
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
         $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $invitee_id, $event_id ) );
         if ( ! $invitee ) { $this->invitee_edit_redirect( $event_id, 'Invitee record not found.', true ); }
         $revision = $this->invitee_edit_text( 'edit_revision' );
@@ -172,8 +173,10 @@ trait FreedomOfAssembly_V143_Invitee_Edit {
             $old_suppression = $this->suppression_record( $invitee->email ); $old_error = $wpdb->last_error;
             $new_suppression = $this->suppression_record( $email );
             if ( $old_suppression || $new_suppression || $old_error || $wpdb->last_error ) { $this->invitee_edit_redirect( $event_id, 'The address cannot be corrected here because of suppression status or a verification error. Ask an Event Administrator for assistance.', true ); }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
             $duplicate = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE event_id = %d AND email_normalized = %s AND id <> %d LIMIT 1", $this->invitees_table, $event_id, $email, $invitee_id ) );
             if ( $duplicate || $wpdb->last_error ) { $this->invitee_edit_redirect( $event_id, 'The corrected email is already associated with another record in this event, or could not be checked. No changes were made.', true ); }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
             $pending = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE event_id = %d AND email_normalized = %s AND status IN ('pending','approved','invited','invite_failed') AND id <> %d LIMIT 1", $this->referrals_table, $event_id, $email, (int) ( $invitee->referral_id ?? 0 ) ) );
             if ( $pending || $wpdb->last_error ) { $this->invitee_edit_redirect( $event_id, 'The corrected address is associated with another referral, or could not be checked. Resolve that referral before editing.', true ); }
             $data['email'] = $email; $data['email_normalized'] = $email;
@@ -209,15 +212,18 @@ trait FreedomOfAssembly_V143_Invitee_Edit {
         // Conditional write protects a response or record changed by another user since Manage was opened.
         if ( $data ) {
             $data['updated_at'] = $now;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
             $saved = $wpdb->update( $this->invitees_table, $data, $this->invitee_edit_snapshot( $invitee ) );
             if ( false === $saved ) { $this->invitee_edit_redirect( $event_id, 'The database rejected the update. No confirmation email was sent. Reload and verify the record.', true ); }
             if ( 0 === $saved ) { $this->invitee_edit_redirect( $event_id, 'The record changed while you were editing. Reopen Manage and review it before trying again. No confirmation email was sent.', true ); }
         }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
         $fresh = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $invitee_id, $event_id ) );
         if ( ! $fresh || $fresh->rsvp_status !== $status || $fresh->email_normalized !== $email ) { $this->invitee_edit_redirect( $event_id, 'The record changed or could not be reloaded. Verify the current record before sending any confirmation.', true ); }
         $response_id = 0;
         if ( $status_changed ) {
             $this->foa_capacity_alert($capacity_event,$prior_full);
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
             $history = $wpdb->insert( $this->responses_table, array( 'event_id' => $event_id, 'invitee_id' => $invitee_id, 'rsvp_status' => $status, 'submitted_first_name' => $this->invitee_effective_field( $fresh, 'first_name' ), 'submitted_last_name' => $this->invitee_effective_field( $fresh, 'last_name' ), 'submitted_organization' => $this->invitee_effective_field( $fresh, 'organization' ), 'source' => 'admin', 'confirmation_email_sent' => 0, 'additional_answers' => $fresh->additional_answers, 'created_at' => $now ) );
             if ( false === $history ) { $this->invitee_edit_redirect( $event_id, 'The guest record was saved, but response history could not be recorded. Verify the record before sending a confirmation.', true ); }
             $response_id = (int) $wpdb->insert_id;
@@ -226,6 +232,7 @@ trait FreedomOfAssembly_V143_Invitee_Edit {
             $event = $this->get_event( $event_id );
             $sent = $event && $this->send_confirmation_email( $event, $fresh, $this->invitee_effective_field( $fresh, 'first_name' ), $this->invitee_effective_field( $fresh, 'last_name' ), $this->invitee_effective_field( $fresh, 'organization' ) );
             if ( $sent && $response_id ) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Event-scoped attendee records must be updated and verified against the current database; no core CRUD API exists for these tables.
                 $logged = $wpdb->update( $this->responses_table, array( 'confirmation_email_sent' => 1 ), array( 'id' => $response_id, 'event_id' => $event_id, 'invitee_id' => $invitee_id ) );
                 if ( false === $logged ) { $this->invitee_edit_redirect( $event_id, 'Record saved and confirmation sent, but its history flag could not be updated. Do not resend automatically.', true ); }
             }

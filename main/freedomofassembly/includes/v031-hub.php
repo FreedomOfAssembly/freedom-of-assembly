@@ -42,6 +42,7 @@ trait FreedomOfAssembly_Hub {
         if(!current_user_can('manage_options')) wp_die('Access denied');
         check_admin_referer('foa_hub');
         $this->save_hub_display();
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only individually validated event IDs are accepted and stored.
         $ids=array(); $listed=isset($_POST['listed'])&&is_array($_POST['listed'])?wp_unslash($_POST['listed']):array();
         foreach($listed as $id) { if(!is_string($id)||!ctype_digit($id)) continue; $e=$this->get_event(absint($id)); if($e) $ids[]=(int)$e->id; }
         update_option('foa_hub_listed',array_values(array_unique($ids)),false);

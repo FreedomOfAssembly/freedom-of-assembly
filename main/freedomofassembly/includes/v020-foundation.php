@@ -54,6 +54,7 @@ trait FreedomOfAssembly_Foundation {
             $data['details_background_mode']=$data['rsvp_background_mode']='color';
             if($b) $data['gatherflow_logo_id']=$b['reverse_logo']?:$b['logo'];
             if($b) { $data['email_logo_id']=$b['reverse_logo']?:$b['logo']; $data['reply_to_email']=$b['reply_email']; $data['reply_to_name']=$b['reply_name']?:$b['name']; }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
             global $wpdb; if(false===$wpdb->update($this->events_table,$data,array('id'=>$event->id))) wp_die('Could not save event branding.');
             update_option('gatherflow_brand_snapshot_'.(int)$event->id,array('brand_id'=>$id,'brand'=>$b,'palette'=>$palette,'colors'=>$colors),false);
         }

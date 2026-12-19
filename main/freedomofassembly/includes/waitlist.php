@@ -54,7 +54,7 @@ trait FOA_Waitlist {
         if(empty($_POST['wl_present']))return;
         $this->wl_refresh($id);
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
-        update_option('foa_wait_cfg_'.$id,['enabled'=>isset($_POST['wl_enable'])?1:0,'hours'=>max(1,min(168,(int)(isset($_POST['wl_hours']) && is_scalar($_POST['wl_hours']) && is_numeric($_POST['wl_hours']) ? wp_unslash($_POST['wl_hours']) : 24)))],false);
+        update_option('foa_wait_cfg_'.$id,['enabled'=>isset($_POST['wl_enable'])?1:0,'hours'=>max(1,min(168,(int)(isset($_POST['wl_hours']) && is_scalar($_POST['wl_hours']) && is_numeric($_POST['wl_hours']) ? sanitize_text_field(wp_unslash($_POST['wl_hours'])) : 24)))],false);
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by handle_save_event() after nonce and policy edit permission checks.
         if(!empty($_POST['wl_remove']) || !empty($_POST['wl_retry'])){
             $rows=$this->wl_rows($id);
@@ -83,6 +83,7 @@ trait FOA_Waitlist {
     public function wl_confirm(){
         nocache_headers();
         header('Referrer-Policy: no-referrer');
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public emailed one-time bearer proof is validated and consumed by the action; WordPress login nonce is not the authorization mechanism.
         $proof=isset($_GET['proof']) && is_string($_GET['proof']) ? sanitize_text_field(wp_unslash($_GET['proof'])) : '';
         if(!preg_match('/^[a-f0-9]{64}$/D',$proof))wp_die('This link has expired or was already used. Return to the event to request a new link.');
         $key='foa_wl_'.hash('sha256',$proof);
@@ -119,6 +120,7 @@ trait FOA_Waitlist {
     }
     private function wl_eligible($id,$email){
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Capacity and admission decisions require current guest rows; a cached count could admit too many attendees.
         $guest=$wpdb->get_row($wpdb->prepare("SELECT active,rsvp_status FROM %i WHERE event_id=%d AND email_normalized=%s",$this->invitees_table, $id,$email));
         return !$wpdb->last_error && (!$guest || ($guest->active && $guest->rsvp_status!=='attending'));
     }

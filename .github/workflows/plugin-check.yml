@@ -33,3 +33,21 @@ jobs:
           ignore-warnings: 'false'
           ignore-errors: 'false'
           strict: 'true'
+
+      - name: Package checked plugin
+        run: |
+          test ! -f main/freedomofassembly/ARTWORK-LICENSE.md
+          test -f main/freedomofassembly/docs/ARTWORK-LICENSE.md
+          cd main
+          zip -q -r ../freedom-of-assembly-v1.0.1-candidate.zip freedomofassembly
+          cd ..
+          unzip -tq freedom-of-assembly-v1.0.1-candidate.zip
+          sha256sum freedom-of-assembly-v1.0.1-candidate.zip > FOA-v1.0.1-candidate-SHA256.txt
+      - name: Upload checked candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: freedom-of-assembly-v1.0.1-checked-candidate
+          path: |
+            freedom-of-assembly-v1.0.1-candidate.zip
+            FOA-v1.0.1-candidate-SHA256.txt
+          if-no-files-found: error

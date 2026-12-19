@@ -12,6 +12,7 @@ trait FOA_Admission {
     }
     private function ticket_guest($id,$gid){
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Capacity and admission decisions require current guest rows; a cached count could admit too many attendees.
         return $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND id=%d AND active=1 AND rsvp_status='attending'",$this->invitees_table, $id,$gid));
     }
     private function ticket_name($g){
@@ -91,17 +92,22 @@ trait FOA_Admission {
         $now=current_time('mysql');
         if(!is_email($to['email'])||!$to['first_name']||!$to['last_name']||$this->is_globally_suppressed($to['email']))throw new RuntimeException('Verify guest details.');
         $data=['event_id'=>$id,'first_name'=>$to['first_name'],'last_name'=>$to['last_name'],'email'=>$to['email'],'email_normalized'=>$this->normalize_email($to['email']),'rsvp_status'=>'attending','response_at'=>$now,'created_at'=>$now,'updated_at'=>$now,'invitation_source'=>$walk?'walk_in':'transfer'];
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Seat creation or transfer changes custom guest records in the current transaction.
         if(!$wpdb->insert($this->invitees_table,$data))throw new RuntimeException('Unable to add guest. Check for a duplicate email.');
         return (int)$wpdb->insert_id;
     }
     private function transfer_seat($e,$g,$to){
         global $wpdb;
         if(!$g||!hash_equals($this->ticket_code($g),$to['code'])||get_option('foa_in_'.$e->id.'_'.$g->id)||$this->foa_event_is_past($e))throw new RuntimeException('Ticket cannot be transferred.');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seat creation or transfer changes custom guest records in the current transaction.
         if(false===$wpdb->query('START TRANSACTION'))throw new RuntimeException('Unable to start transfer.');
         try{
             $new=$this->insert_seat($e->id,$to);
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seat creation or transfer changes custom guest records in the current transaction.
             if(1!==$wpdb->update($this->invitees_table,['active'=>0,'rsvp_status'=>'not_attending','manage_token'=>null,'invitation_queued'=>0,'updated_at'=>current_time('mysql')],['id'=>$g->id,'event_id'=>$e->id,'active'=>1,'rsvp_status'=>'attending','response_at'=>$g->response_at]))throw new RuntimeException('Original ticket changed.');
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seat creation or transfer changes custom guest records in the current transaction.
             if(false===$wpdb->query('COMMIT'))throw new RuntimeException('Unable to commit.');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Seat creation or transfer changes custom guest records in the current transaction.
         }catch(Throwable $err){$wpdb->query('ROLLBACK');throw $err;}
         update_option('foa_transferred_'.$e->id.'_'.$g->id,$new,false);
         delete_option('foa_transfer_'.$e->id.'_'.$g->id);
@@ -109,6 +115,7 @@ trait FOA_Admission {
     }
     private function door_roster($id){
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Capacity and admission decisions require current guest rows; a cached count could admit too many attendees.
         return $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND active=1 AND rsvp_status='attending' ORDER BY last_name,first_name",$this->invitees_table, $id));
     }
     public function foa_door(){
@@ -196,6 +203,7 @@ trait FOA_Admission {
             if($g->invitation_source==='walk_in')$walk++;
         }
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Capacity and admission decisions require current guest rows; a cached count could admit too many attendees.
         $transfers=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE event_id=%d AND invitation_source='transfer'",$this->invitees_table, $id));
         $this->admission_head('Attendance');
         echo '<p class="door-help">Check the event date before admitting guests. Scan a QR code, type the ticket number or search by name. A second scan shows the existing check-in. Ask a manager to reverse an error.</p>';

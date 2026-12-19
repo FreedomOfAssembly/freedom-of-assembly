@@ -46,7 +46,7 @@ trait FOA_Setup_Defaults {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
         $default=(isset($_POST['default_place']) && is_string($_POST['default_place']) ? sanitize_key(wp_unslash($_POST['default_place'])) : '');
         if($default!==''&&!isset($places[$default]))wp_die('Reload the library and choose a current venue.');
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only called by foa_onboarding_save() after capability and nonce verification.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only called by foa_onboarding_save() after capability and nonce verification. Only individually sanitized allowed venue fields are saved.
         $input=isset($_POST['place']) && is_array($_POST['place']) ? wp_unslash($_POST['place']) : [];
         $input=array_filter($input,'is_string');
         $name=sanitize_text_field($input['venue']??'');
@@ -117,6 +117,7 @@ trait FOA_Setup_Defaults {
         global $wpdb;
         foreach(['foa_in_','foa_transfer_','foa_transferred_'] as $prefix){
             $like=$wpdb->esc_like($prefix.(int)$id.'_').'%';
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Enumerate option keys for privacy cleanup; use WordPress delete_option() for each actual removal.
             foreach($wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",$like)) as $key)delete_option($key);
         }
         if($delete)foreach(['foa_admission_','foa_sponsors_','foa_visual_category_','gatherflow_brand_snapshot_','foa_capacity_preferences_','foa_capacity_threshold_','foa_series_parent_'] as $prefix)delete_option($prefix.$id);

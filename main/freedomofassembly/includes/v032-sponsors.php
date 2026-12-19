@@ -5,6 +5,7 @@ trait FreedomOfAssembly_Sponsors {
  public function foa_sponsor_save() {
   if(!current_user_can('manage_options')) wp_die('Access denied'); check_admin_referer('foa_sponsors');
   $e=$this->get_event(absint($_POST['event_id']??0)); if(!$e) wp_die('Invalid event');
+  // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The submitted array is filtered and each accepted sponsor field, identifier or tier name is sanitized before storage.
   $rows=array(); $submitted=isset($_POST['sponsor'])&&is_array($_POST['sponsor'])?wp_unslash($_POST['sponsor']):array();
   foreach($submitted as $key=>$r) {
    if(!is_array($r)||!empty($r['remove'])) continue; $name=sanitize_text_field($r['name']??''); if(!$name) continue;
@@ -14,9 +15,11 @@ trait FreedomOfAssembly_Sponsors {
   $cfg=array('rows'=>$rows,'heading'=>sanitize_text_field(wp_unslash($_POST['heading']??''))?:'Our sponsors','dark'=>!empty($_POST['dark']),'layout'=>(isset($_POST['layout']) && is_string($_POST['layout']) && sanitize_key(wp_unslash($_POST['layout']))==='carousel')?'carousel':'grid','mail'=>array(),'auto'=>!empty($_POST['carousel_auto']),'speed'=>max(2,min(30,absint($_POST['carousel_speed']??5))),'arrows'=>!empty($_POST['carousel_arrows']),'dots'=>!empty($_POST['carousel_dots']));
   foreach(array('default','invitation','confirmation','reminder','verification') as $type) {
    $m=(isset($_POST['mode'][$type])&&is_string($_POST['mode'][$type])?sanitize_key(wp_unslash($_POST['mode'][$type])):'inherit'); if(!in_array($m,array('inherit','logos','text','link','none'),true)) $m='none'; if($type==='default'&&$m==='inherit') $m='link';
+   // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The submitted array is filtered and each accepted sponsor field, identifier or tier name is sanitized before storage.
    $cfg['mail'][$type]=array('mode'=>$m,'ids'=>array_values(array_intersect(array_keys($rows),array_map('sanitize_key',array_filter(isset($_POST['pick'][$type])&&is_array($_POST['pick'][$type])?wp_unslash($_POST['pick'][$type]):array(),'is_string')))));
   }
   $prior=$this->foa_sponsors($e); foreach(array('thumbnail','header') as $f) $cfg[$f]=absint($prior[$f]??0);
+  // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The submitted array is filtered and each accepted sponsor field, identifier or tier name is sanitized before storage.
   $tiers=array_map(static function($r){return $r['tier'];},$rows); $cfg['tier_order']=array_values(array_unique(array_intersect(array_map('sanitize_text_field',array_filter(isset($_POST['tier_order'])&&is_array($_POST['tier_order'])?wp_unslash($_POST['tier_order']):array(),'is_string')),$tiers)));
   update_option('foa_sponsors_'.(int)$e->id,$cfg,false); wp_safe_redirect($this->foa_continue_destination((int)$e->id,'foa-sponsors',array('saved'=>1,'freedomofassembly_message'=>'Sponsors and media saved.'))); exit;
  }

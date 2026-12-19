@@ -115,6 +115,7 @@ trait FOA_Recurring {
         if (!$data['registration_close']) $data['registration_close']=$date.' '.$source->end_time;
         // Explicitly dated custom text may be stale; use each occurrence's date.
         $data['date_display_mode']='exact'; $data['custom_date_text']='';
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state. Insert or update explicit plugin demo/occurrence data, not database schema.
         if (false===$wpdb->insert($this->events_table,$data)) throw new RuntimeException('Could not create occurrence for '.esc_html($date).'.');
         return (int)$wpdb->insert_id;
     }
@@ -177,6 +178,7 @@ trait FOA_Recurring {
             check_admin_referer('foa_recurrence_'.$root);
             try {
                 $action=sanitize_key(wp_unslash($_POST['foa_recurrence_action']));
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The recurrence rule validator checks each supported field and rejects invalid values.
                 $raw=isset($_POST['rule']) && is_array($_POST['rule']) ? wp_unslash($_POST['rule']) : array();
                 // Unchecked weekday checkboxes mean no weekdays, not a hidden default.
                 $raw['days']=$raw['days']??array();

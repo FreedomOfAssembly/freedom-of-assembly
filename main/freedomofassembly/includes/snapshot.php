@@ -31,6 +31,7 @@ trait FOA_Snapshot {
             try{
                 $data=['event'=>(array)$this->get_event($id),'policy'=>$this->admission($id),'ack'=>$this->safety_policy($id)['ack']];
                 foreach(['guests'=>$this->invitees_table,'responses'=>$this->responses_table] as $key=>$table){
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Authorized export or roster selection uses current plugin-owned records; avoid persisting attendee data or stale consent in an object cache.
                     $data[$key]=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d",$table,$id),ARRAY_A);
                     if($wpdb->last_error)throw new RuntimeException();
                 }
@@ -72,8 +73,10 @@ trait FOA_Snapshot {
                 $new['response_mode']=in_array($v['response_mode']??'',['rsvp','interest','contact'],true)?$v['response_mode']:'rsvp';
             }
             $new['status']='draft';$new['page_id']=0;$new['invitation_queue_status']='idle';
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Restoring independent draft records requires plugin-owned tables and live transactional state.
             if(false===$wpdb->query('START TRANSACTION'))throw new RuntimeException();
             $started=true;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Restoring independent draft records requires plugin-owned tables and live transactional state.
             if(!$wpdb->insert($this->events_table,$new))throw new RuntimeException();
             $id=(int)$wpdb->insert_id;
             if($private){
@@ -82,18 +85,22 @@ trait FOA_Snapshot {
                     $old=$guest['id'];unset($guest['id']);
                     $guest['event_id']=$id;$guest['manage_token']=null;$guest['unsubscribe_token']=null;
                     $guest['invitation_queued']=0;$guest['referral_id']=0;$guest['referral_source_invitee_id']=0;
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Restoring independent draft records requires plugin-owned tables and live transactional state.
                     if(!$wpdb->insert($this->invitees_table,$guest))throw new RuntimeException();
                     $map[$old]=$wpdb->insert_id;
                 }
                 foreach($data['responses'] as $r){
                     if(!isset($map[$r['invitee_id']]))continue;
                     unset($r['id']);$r['event_id']=$id;$r['invitee_id']=$map[$r['invitee_id']];$r['manage_token']=null;
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Restoring independent draft records requires plugin-owned tables and live transactional state.
                     if(!$wpdb->insert($this->responses_table,$r))throw new RuntimeException();
                 }
             }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Restoring independent draft records requires plugin-owned tables and live transactional state.
             if(false===$wpdb->query('COMMIT'))throw new RuntimeException();
             $started=false;
         }catch(Throwable $x){
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Restoring independent draft records requires plugin-owned tables and live transactional state.
             if($started)$wpdb->query('ROLLBACK');
             wp_die('Import failed. Check file format, source site, encryption keys and database compatibility.');
         }

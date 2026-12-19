@@ -246,6 +246,25 @@ check47(invoke47('event_id_for_permission_from_request')===2&&$wpdb->lookups===1
 $_POST=[];$_GET=['invitee_id'=>'5'];
 check47(invoke47('event_id_for_permission_from_request')===2&&$wpdb->lookups===2,'invitee scope from GET only');
 $_GET=[];$_POST=[];$_REQUEST=[];
+$_GET=['token'=>'test-link'];$_POST=[];$_REQUEST=['token'=>'cookie'];
+check47(invoke47('foa_unsubscribe_link_parameter','token')==='test-link','email link ignores REQUEST');
+$_POST=['token'=>'conflict'];
+check47(invoke47('foa_unsubscribe_link_parameter','token')===null,'conflicting email link proof denied');
+$_GET=['token'=>['invalid']];$_POST=['token'=>'test-link'];
+check47(invoke47('foa_unsubscribe_link_parameter','token')===null,'malformed email link proof denied');
+$_GET=[];$_POST=[];$_REQUEST=[];
+class SchemaDB50 extends MockDB {
+ public $queries=[],$columns=[];
+ function get_col($q,$index=0){return $this->columns[$q]??[];}
+ function query($q){$this->queries[]=$q;return true;}
+}
+$wpdb=new SchemaDB50;
+$wpdb->columns['SHOW COLUMNS FROM wp_gatherflow_events']=['reminder_subject'];
+$wpdb->columns['SHOW COLUMNS FROM wp_gatherflow_invitees']=['reminder_count'];
+invoke47('ensure_reminder_schema');
+check47(count($wpdb->queries)===7,'schema upgrade adds only absent reminder columns');
+check47(in_array('ALTER TABLE wp_gatherflow_events ADD COLUMN reminder_heading varchar(255) NULL',$wpdb->queries,true),'schema retains literal event column definition');
+check47(in_array('ALTER TABLE wp_gatherflow_invitees ADD COLUMN reminder_last_error text NULL',$wpdb->queries,true),'schema retains literal invitee column definition');
 class QueueDB50 extends MockDB{
  public $acquire=true,$released=0,$draft=true,$throw=false;
  function get_var($q){if(str_contains($q,'GET_LOCK'))return $this->acquire?'1':'0';if(str_contains($q,'RELEASE_LOCK')){$this->released++;return 1;}return 0;}

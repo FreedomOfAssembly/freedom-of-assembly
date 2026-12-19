@@ -15,6 +15,7 @@ trait FOA_Safety {
             'gatherflow_event_preview_token','freedomofassembly_verify','gatherflow_verify','freedomofassembly_subscribe_verify','gatherflow_subscribe_verify'];
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Query parameter names are checked solely to prevent caching private pages.
         if(array_intersect($private_keys,array_keys($_GET))){
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Standard cache-plugin interoperability constant.
             if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
             nocache_headers();
             if(!headers_sent()){
@@ -55,6 +56,7 @@ trait FOA_Safety {
         $tables=$this->safety_tables();
         $ok=true;
         foreach(array_merge([$this->events_table],$tables) as $table){
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database health check must inspect the actual installed schema.
             if($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($table)))!==$table)$ok=false;
         }
         $checks=['Plugin'=>'Freedom of Assembly '.self::VERSION,
@@ -124,20 +126,26 @@ trait FOA_Safety {
             update_option('foa_coord_export',isset($_POST['coordinator'])?1:0,false);
             $this->audit48('Site export permissions saved');
         }elseif($task==='restore'){
-            $file=$_FILES['snapshot']??[];
-            if(($file['error']??1)!==0||!is_uploaded_file($file['tmp_name'])||filesize($file['tmp_name'])>8388608)wp_die('Choose a readable JSON file up to 8 MiB.');
-            $id=$this->import48(file_get_contents($file['tmp_name']));
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Exact server temporary path is validated by is_uploaded_file() below.
+            $file=isset($_FILES['snapshot']) && is_array($_FILES['snapshot']) ? $_FILES['snapshot'] : [];
+            $path=$file['tmp_name']??null;
+            if(($file['error']??1)!==UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path))wp_die('Choose a readable JSON file up to 8 MiB.');
+            $size=filesize($path);
+            if(false===$size || $size>8388608)wp_die('Choose a readable JSON file up to 8 MiB.');
+            $contents=file_get_contents($path,false,null,0,8388609);
+            if(false===$contents || strlen($contents)>8388608)wp_die('Choose a readable JSON file up to 8 MiB.');
+            $id=$this->import48($contents);
             $this->audit48('Imported draft',$id);
         }elseif(!$e)wp_die('Choose an event.');
         elseif($task==='policy'){
             $ack=isset($_POST['ack'])?1:0;
             if($ack && (empty($e->privacy_acknowledgment_enabled)||empty($this->legal_settings()['privacy_url'])))wp_die('Enable the event privacy notice and set the legal privacy URL first.');
             $ids=array_map('absint',(array)($_POST['contributors']??[]));
-            $p=['ack'=>$ack,'days'=>max(0,min(3650,(int)($_POST['days']??0))),'contributors'=>array_values(array_filter($ids))];
+            $p=['ack'=>$ack,'days'=>max(0,min(3650,(int)(isset($_POST['days']) && is_string($_POST['days']) ? sanitize_text_field(wp_unslash($_POST['days'])) : 0))),'contributors'=>array_values(array_filter($ids))];
             update_option('foa_protect_'.$id,$p,false);
             $this->audit48('Event safeguards saved · retention '.$p['days'].' days',$id);
         }elseif($task==='clean'){
-            if(($_POST['confirm']??'')!=='ANONYMIZE'||!$this->clean48($id,true))wp_die('Check confirmation and use a completed, archived event. Check database access if this persists.');
+            if((isset($_POST['confirm']) && is_string($_POST['confirm']) ? sanitize_text_field(wp_unslash($_POST['confirm'])) : '')!=='ANONYMIZE'||!$this->clean48($id,true))wp_die('Check confirmation and use a completed, archived event. Check database access if this persists.');
         }elseif(in_array($task,['backup','portable'],true))$this->download48($e,$task);
         else wp_die('Unknown action.');
         wp_safe_redirect(add_query_arg('done',1,$this->safety_url($id)));exit;

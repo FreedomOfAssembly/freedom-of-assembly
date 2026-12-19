@@ -40,9 +40,11 @@ trait FOA_Demo_API {
     $data['registration_close']=$date.' '.$end.':00';$data['date_display_mode']='exact';$data['time_display_mode']='exact';$data['show_calendar_links']=1;
     if($index===7){$data['hero_action_label']='Optional interest form';$data['hero_subheading']='Drop in any Sunday afternoon; no reservation required.';$data['rsvp_intro']='Use this optional form if you would like to express interest. No registration is needed to donate.';}
    }
+   // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
    if(false===$wpdb->insert($this->events_table,$data)) throw new RuntimeException('Event insert failed.'); $id=(int)$wpdb->insert_id;
    update_option($key,array('state'=>'working','id'=>$id),false);
    if(!$this->foa_set_visual($id,$category,'complete')) throw new RuntimeException('Visual import failed.');
+   // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
    if($index===3){$retro=$this->foa_asset_id('minimal-retro-atomic.jpg');if(!$retro)throw new RuntimeException('Retro media failed.');if(false===$wpdb->update($this->events_table,array('hero_background_mode'=>'static','hero_static_image_id'=>$retro,'invitation_banner_id'=>$retro,'confirmation_banner_id'=>$retro,'reminder_banner_id'=>$retro),array('id'=>$id)))throw new RuntimeException('Retro design failed.');}
    $cfg=$this->foa_sponsors($this->get_event($id));$cfg['rows']=array();
    for($j=0;$j<($index===6?5:2);$j++){ $n=1+($index*2+$j)%6;$a=$this->foa_asset_id('sponsor-'.$n.'-placeholder-primary.png');$b=$this->foa_asset_id('sponsor-'.$n.'-placeholder-reverse.png');if(!$a||!$b)throw new RuntimeException('Sponsor media failed.');$cfg['rows']['demo-'.$j]=array('name'=>($index===6?'Potluck Partner '.($j+1):(($j?'Silverline':'Goldleaf').' Demo Partner '.($index+1))),'tier'=>$index===6?'Gold':($j?'Silver':'Gold'),'image'=>$a,'reverse'=>$b,'url'=>'https://example.com/','new'=>true,'web'=>true); }
@@ -50,13 +52,16 @@ trait FOA_Demo_API {
    update_option('foa_sponsors_'.$id,$cfg,false);
    $first=array('Alex','Jordan','Taylor','Morgan','Casey','Riley','Avery','Jamie','Cameron','Robin');$last=array('Sample','Example','Demo','Placeholder','Test');$now=current_time('mysql');
    for($i=0;$i<$total;$i++){ $status=$i<$yes?'attending':($i<$yes+$no?'not_attending':'no_response');$email='foa-demo-'.($index+1).'-'.($i+1).'@example.invalid';$fn=$first[$i%10];$ln=$last[(int)floor($i/10)%5].' '.($i+1);$org='Fictional Organization '.(1+$i%12);
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
     if(false===$wpdb->insert($this->invitees_table,array('event_id'=>$id,'first_name'=>$fn,'last_name'=>$ln,'organization'=>$org,'email'=>$email,'email_normalized'=>$email,'invited_by'=>wp_json_encode(array('Demo Host '.(1+$i%3))),'rsvp_status'=>$status,'response_at'=>$status==='no_response'?null:$now,'internal_note'=>'Synthetic demo record; no email sent.','created_at'=>$now,'updated_at'=>$now)))throw new RuntimeException('Guest insert failed.');$guest=(int)$wpdb->insert_id;
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
     if($status!=='no_response'&&false===$wpdb->insert($this->responses_table,array('event_id'=>$id,'invitee_id'=>$guest,'rsvp_status'=>$status,'submitted_first_name'=>$fn,'submitted_last_name'=>$ln,'submitted_organization'=>$org,'source'=>'admin','created_at'=>$now)))throw new RuntimeException('Response insert failed.');
    }
    $page=$this->create_or_update_event_page($id,true);if(!$page)throw new RuntimeException('Page creation failed.');
    $brands[$brandkey]=$brand;update_option('gatherflow_brands',$brands,false);update_option('gatherflow_brand_snapshot_'.$id,array('brand_id'=>$brandkey,'brand'=>$brand,'palette'=>'brand','colors'=>$colors),false);
    update_option('foa_capacity_threshold_'.$id,80,false);
    if($index===9)update_option('foa_admission_'.$id,['mode'=>'ticket','auto'=>1,'walk'=>1,'staff'=>[],'note'=>'Fictional demonstration. Show this pass at the welcome desk.','transfer'=>'approval'],false);
+   // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state. Insert or update explicit plugin demo/occurrence data, not database schema.
    if($index===7){update_option('foa_admission_'.$id,['mode'=>'none'],false);$wpdb->update($this->events_table,['description'=>'Fictional Sunday clothing drive. Drop in between 1 and 4 PM. No registration required.','hero_subheading'=>'Drop in any Sunday afternoon.'],['id'=>$id]);}
    // Keep all pages in draft until an administrator explicitly publishes them.
    update_option($key,array('state'=>'complete','id'=>$id,'page'=>$page),false);
@@ -66,6 +71,7 @@ trait FOA_Demo_API {
    }
    return $id;
   } catch(Throwable $e) {
+   // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
    if($id){$wpdb->delete($this->responses_table,array('event_id'=>$id));$wpdb->delete($this->invitees_table,array('event_id'=>$id));$wpdb->delete($this->events_table,array('id'=>$id));foreach(array('foa_sponsors_','foa_visual_category_','gatherflow_brand_snapshot_','foa_capacity_threshold_') as $prefix)delete_option($prefix.$id);}
    if($page)wp_delete_post($page,true);delete_option($key);return new WP_Error('demo',$e->getMessage());
   }

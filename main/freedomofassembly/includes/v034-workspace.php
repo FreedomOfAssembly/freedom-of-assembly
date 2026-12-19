@@ -155,6 +155,7 @@ trait FreedomOfAssembly_Workspace {
    $data=array('hero_image_ids'=>wp_json_encode(array_slice($ids,0,3)),'hero_background_mode'=>'slideshow','hero_static_image_id'=>$ids[0],'email_banner_id'=>$ids[3],'invitation_banner_id'=>$ids[3],'confirmation_banner_id'=>$ids[3],'reminder_banner_id'=>$ids[3]);$cfg['thumbnail']=$ids[0];$cfg['header']=$ids[3];
   }
   if($mode!=='images'){$colors=array('corporate'=>'#193b60','reception'=>'#29231d','celebration'=>'#234638','social'=>'#49634b','minimal'=>'#444444','gala'=>'#30233c');$data['hero_solid_color']=$colors[$category];$data['overlay_color']=$colors[$category];$data['overlay_opacity']=0.55;$data['hero_text_color']=$data['hero_title_color']=$data['hero_eyebrow_color']='#ffffff';}
+  // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
   if(false===$wpdb->update($this->events_table,$data,array('id'=>(int)$event)))return false;
   if($mode!=='style')update_option('foa_sponsors_'.(int)$event,$cfg,false);update_option('foa_visual_category_'.(int)$event,$category,false);return true;
  }

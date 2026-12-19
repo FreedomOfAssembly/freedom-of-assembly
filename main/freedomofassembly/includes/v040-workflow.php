@@ -8,6 +8,7 @@ trait FreedomOfAssembly_Workflow {
         if(!$post->post_name) return true; // A draft can have an empty WordPress slug.
         $event=$this->get_event($event_id);
         if($event && $event->slug===$post->post_name) return true;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Administrative event writes and transactional cleanup use plugin-owned tables and must not use cached state.
         return false!==$wpdb->update($this->events_table,array('slug'=>$post->post_name),array('id'=>(int)$event_id));
     }
     private function foa_remember_old_url($page_id,$old_url) {
