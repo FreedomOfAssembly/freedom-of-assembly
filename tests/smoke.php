@@ -55,8 +55,14 @@ function get_userdata($id){return wp_get_current_user();} function user_can(...$
 function wp_editor($content,$id,$settings=[]){echo "<textarea id=\"".esc_attr($id)."\" name=\"".esc_attr($settings["textarea_name"]??$id)."\">".esc_textarea($content)."</textarea>";} function get_users(...$x){return [];} function sanitize_title($s){return strtolower(preg_replace('/[^a-z0-9]+/i','-',trim($s)));} function get_privacy_policy_url(){return '';} function wp_json_encode($x,...$args){return json_encode($x);} function wp_create_nonce($x){return 'nonce';} function wp_generate_password(...$x){return 'test-token';} function home_url($path='/'){return 'https://example.test'.$path;} function esc_textarea($s){return esc_html($s);} function wp_parse_args($a,$b){return array_merge($b,(array)$a);} function sanitize_text_field($x){return (string)$x;} function esc_url_raw($s,...$args){return $s;} function is_email($x){return filter_var($x,FILTER_VALIDATE_EMAIL);} function sanitize_email($x){return $x;} function get_bloginfo($s){return 'Demo';} function wp_strip_all_tags($s,...$a){return strip_tags($s);} function wp_specialchars_decode($s,...$a){return html_entity_decode($s);} function wp_kses_post($s){return $s;} function wp_unslash($x){return $x;} function sanitize_textarea_field($x){return $x;} function get_the_title($id){return "Test page";} function get_edit_post_link($id){return 'https://example.test/edit';}
 function wp_die(...$args){throw new Exception('wp_die: '.json_encode($args));}
 define('DAY_IN_SECONDS',86400); define('OBJECT','OBJECT');
+// Old links continue to route, while malformed arrays and conflicting aliases are not copied.
+function wp_slash($value){return addslashes($value);}
+$_GET=['gatherflow_manage'=>'AbC123_token','gatherflow_verify'=>['bad'],'gatherflow_unsubscribe'=>'old','freedomofassembly_unsubscribe'=>'new'];
 require __DIR__.'/../main/freedomofassembly/freedomofassembly.php';
 $plugin=FreedomOfAssembly_Plugin::instance();
+if (($_GET['freedomofassembly_manage']??null)!=='AbC123_token' || isset($_GET['freedomofassembly_verify']) || $_GET['freedomofassembly_unsubscribe']!=='new') throw new Exception('Legacy URL routing failed');
+$_GET=[];
+echo "PASS legacy URL alias routing and array rejection\n";
 $base=['event_date'=>'2030-01-01','start_time'=>'17:00:00','end_time'=>'20:00:00','timezone'=>'UTC','venue'=>'Test','response_mode'=>'rsvp','registration_access'=>'public','capacity'=>5,'registration_open'=>'','registration_close'=>''];
 $published=(object)array_merge($base,['id'=>1,'status'=>'published','title'=>'With photograph','page_id'=>1,'slug'=>'one']);
 $draft=(object)array_merge($base,['id'=>2,'status'=>'draft','title'=>'Without photograph','page_id'=>2,'slug'=>'two']);

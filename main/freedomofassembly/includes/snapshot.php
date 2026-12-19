@@ -31,7 +31,7 @@ trait FOA_Snapshot {
             try{
                 $data=['event'=>(array)$this->get_event($id),'policy'=>$this->admission($id),'ack'=>$this->safety_policy($id)['ack']];
                 foreach(['guests'=>$this->invitees_table,'responses'=>$this->responses_table] as $key=>$table){
-                    $data[$key]=$wpdb->get_results($wpdb->prepare("SELECT * FROM $table WHERE event_id=%d",$id),ARRAY_A);
+                    $data[$key]=$wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d",$table,$id),ARRAY_A);
                     if($wpdb->last_error)throw new RuntimeException();
                 }
                 $file=$this->seal48($data);

@@ -113,7 +113,7 @@ trait FOA_Waitlist {
     }
     private function wl_eligible($id,$email){
         global $wpdb;
-        $guest=$wpdb->get_row($wpdb->prepare("SELECT active,rsvp_status FROM {$this->invitees_table} WHERE event_id=%d AND email_normalized=%s",$id,$email));
+        $guest=$wpdb->get_row($wpdb->prepare("SELECT active,rsvp_status FROM %i WHERE event_id=%d AND email_normalized=%s",$this->invitees_table, $id,$email));
         return !$wpdb->last_error && (!$guest || ($guest->active && $guest->rsvp_status!=='attending'));
     }
     private function wl_schedule($id,$time){

@@ -12,7 +12,7 @@ trait FOA_Admission {
     }
     private function ticket_guest($id,$gid){
         global $wpdb;
-        return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE event_id=%d AND id=%d AND active=1 AND rsvp_status='attending'",$id,$gid));
+        return $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND id=%d AND active=1 AND rsvp_status='attending'",$this->invitees_table, $id,$gid));
     }
     private function ticket_name($g){
         return trim(($g->updated_first_name?:$g->first_name).' '.($g->updated_last_name?:$g->last_name));
@@ -109,7 +109,7 @@ trait FOA_Admission {
     }
     private function door_roster($id){
         global $wpdb;
-        return $wpdb->get_results($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE event_id=%d AND active=1 AND rsvp_status='attending' ORDER BY last_name,first_name",$id));
+        return $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND active=1 AND rsvp_status='attending' ORDER BY last_name,first_name",$this->invitees_table, $id));
     }
     public function foa_door(){
         if(!is_user_logged_in()){wp_safe_redirect(wp_login_url($this->door_url(absint($_GET['event_id']??0))));exit;}
@@ -196,7 +196,7 @@ trait FOA_Admission {
             if($g->invitation_source==='walk_in')$walk++;
         }
         global $wpdb;
-        $transfers=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id=%d AND invitation_source='transfer'",$id));
+        $transfers=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM %i WHERE event_id=%d AND invitation_source='transfer'",$this->invitees_table, $id));
         $this->admission_head('Attendance');
         echo '<p class="door-help">Check the event date before admitting guests. Scan a QR code, type the ticket number or search by name. A second scan shows the existing check-in. Ask a manager to reverse an error.</p>';
         if($e->status!=='published')echo '<p role="status">Publish this event to activate tickets and check-in.</p>';

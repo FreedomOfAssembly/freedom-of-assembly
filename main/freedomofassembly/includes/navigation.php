@@ -11,7 +11,7 @@ trait FOA_Navigation {
     private function foa_event_page_ids() {
         global $wpdb;
         return array_map( 'intval', (array) $wpdb->get_col(
-            "SELECT DISTINCT page_id FROM {$this->events_table} WHERE page_id > 0"
+            $wpdb->prepare( "SELECT DISTINCT page_id FROM %i WHERE page_id > 0", $this->events_table )
         ) );
     }
 

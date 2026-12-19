@@ -26,7 +26,12 @@ function set_transient($key,$text,$ttl){global $msg;$msg=$text;}
 function is_email($s){return filter_var($s,FILTER_VALIDATE_EMAIL);}
 class DB {
  public $rows=[],$insert_id=10;
- function prepare($sql,...$args){return $args;}
+ function prepare($sql,...$args){
+  preg_match_all('/%%|%[idsf]/',$sql,$matches);$values=[];$index=0;
+  foreach($matches[0] as $placeholder){if($placeholder==='%%')continue;$argument=$args[$index++];if($placeholder!=='%i')$values[]=$argument;}
+  if($index!==count($args))throw new Exception('SQL placeholder mismatch');
+  return $values;
+ }
  function get_row($args){$g=$this->rows[$args[1]]??null;return $g&&$g->active&&$g->event_id==$args[0]&&$g->rsvp_status==='attending'?$g:null;}
  function get_results($args){return array_filter($this->rows,fn($g)=>$g->active&&$g->event_id==$args[0]&&$g->rsvp_status==='attending');}
  function query($q){return true;}

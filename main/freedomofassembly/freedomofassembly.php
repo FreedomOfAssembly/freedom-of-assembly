@@ -106,17 +106,25 @@ final class FreedomOfAssembly_Plugin {
         $this->foa_navigation_hooks();
         // Support previously issued email links, saved bookmarks and embedded shortcodes.
         foreach(['manage','unsubscribe','subscribe_verify','verify','unsubscribed','unsubscribe_error'] as $name){
-            if(isset($_GET['gatherflow_'.$name])&&!isset($_GET['freedomofassembly_'.$name]))$_GET['freedomofassembly_'.$name]=$_GET['gatherflow_'.$name];
+            // Translate legacy query aliases only; downstream nonce/token validation remains mandatory.
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This is request routing, not authorization.
+            if(isset($_GET['gatherflow_'.$name]) && is_string($_GET['gatherflow_'.$name]) && !isset($_GET['freedomofassembly_'.$name])) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Normalize the old URL parameter; no data is changed.
+                $_GET['freedomofassembly_'.$name]=wp_slash(sanitize_text_field(wp_unslash($_GET['gatherflow_'.$name])));
+            }
         }
         foreach(['event_ics'=>'download_ics','one_click_unsubscribe'=>'handle_one_click_unsubscribe'] as $old=>$cb){
             add_action('admin_post_gatherflow_'.$old,[$this,$cb]);
             add_action('admin_post_nopriv_gatherflow_'.$old,[$this,$cb]);
         }
         add_action('admin_init',static function(){
-            $page=$_GET['page']??'';
-            if(is_string($page)&&preg_match('/^gatherflow(-[a-z0-9-]+)?$/D',$page)&&($_SERVER['REQUEST_METHOD']??'')==='GET'){
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect from an old admin bookmark.
+            $page=isset($_GET['page']) && is_string($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : '';
+            $method=isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '';
+            if(preg_match('/^gatherflow(-[a-z0-9-]+)?$/D',$page) && $method==='GET'){
                 $args=['page'=>'freedomofassembly'.substr($page,10)];
-                if(isset($_GET['event_id']))$args['event_id']=absint($_GET['event_id']);
+                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the destination URL is constructed.
+                if(isset($_GET['event_id']) && is_string($_GET['event_id']))$args['event_id']=absint(wp_unslash($_GET['event_id']));
                 wp_safe_redirect(add_query_arg($args,admin_url('admin.php')));exit;
             }
         },1);
@@ -345,7 +353,7 @@ final class FreedomOfAssembly_Plugin {
     private function migrate_multi_event_state_safely() {
         global $wpdb;
 
-        $event_ids = $wpdb->get_col( "SELECT id FROM {$this->events_table} ORDER BY id ASC" );
+        $event_ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i ORDER BY id ASC", $this->events_table ) );
         if ( empty( $event_ids ) ) {
             $event_id = $this->create_default_event();
             if ( $event_id ) {
@@ -362,7 +370,7 @@ final class FreedomOfAssembly_Plugin {
 
         // Normalize only empty or legacy statuses. Do not alter a deliberate
         // archived/published state or touch the associated WordPress page.
-        $wpdb->query( "UPDATE {$this->events_table} SET status = 'draft' WHERE status IS NULL OR status = ''" );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'draft' WHERE status IS NULL OR status = ''", $this->events_table ) );
     }
 
     private function record_upgrade_error( $error ) {
@@ -704,48 +712,48 @@ final class FreedomOfAssembly_Plugin {
         $default_privacy = $legal_settings['privacy_url'];
         $default_reply_to = '';
         $default_reply_name = 'Freedom of Assembly';
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET email_signoff = %s WHERE email_signoff IS NULL OR email_signoff = ''", $default_signoff ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET email_legal_footer = %s WHERE email_legal_footer IS NULL OR email_legal_footer = ''", $default_legal ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET privacy_url = %s WHERE privacy_url IS NULL OR privacy_url = ''", $default_privacy ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_signoff = %s WHERE email_signoff IS NULL OR email_signoff = ''", $this->events_table, $default_signoff ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_legal_footer = %s WHERE email_legal_footer IS NULL OR email_legal_footer = ''", $this->events_table, $default_legal ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET privacy_url = %s WHERE privacy_url IS NULL OR privacy_url = ''", $this->events_table, $default_privacy ) );
         $default_privacy_acknowledgment = 'By submitting this form, you acknowledge that the event organizer will use the information provided to administer this event in accordance with our Privacy Notice.';
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET privacy_acknowledgment_text = %s WHERE privacy_acknowledgment_text IS NULL OR privacy_acknowledgment_text = ''", $default_privacy_acknowledgment ) );
-        $wpdb->query( "UPDATE {$this->events_table} SET privacy_acknowledgment_enabled = 1 WHERE privacy_acknowledgment_enabled IS NULL" );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reply_to_email = %s WHERE reply_to_email IS NULL OR reply_to_email = '' OR reply_to_email = 'legacy@example.invalid'", $default_reply_to ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET notification_to = %s WHERE notification_to = %s", '', 'legacy@example.invalid' ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reply_to_name = %s WHERE reply_to_name IS NULL OR reply_to_name = ''", $default_reply_name ) );
-        $wpdb->query( "UPDATE {$this->events_table} SET invitation_button_text = 'RSVP' WHERE invitation_button_text IS NULL OR invitation_button_text = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET confirmation_button_text = 'View or change RSVP' WHERE confirmation_button_text IS NULL OR confirmation_button_text = '' OR confirmation_button_text = 'View event website'" );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET privacy_acknowledgment_text = %s WHERE privacy_acknowledgment_text IS NULL OR privacy_acknowledgment_text = ''", $this->events_table, $default_privacy_acknowledgment ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET privacy_acknowledgment_enabled = 1 WHERE privacy_acknowledgment_enabled IS NULL", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reply_to_email = %s WHERE reply_to_email IS NULL OR reply_to_email = '' OR reply_to_email = 'legacy@example.invalid'", $this->events_table, $default_reply_to ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET notification_to = %s WHERE notification_to = %s", $this->events_table, '', 'legacy@example.invalid' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reply_to_name = %s WHERE reply_to_name IS NULL OR reply_to_name = ''", $this->events_table, $default_reply_name ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_button_text = 'RSVP' WHERE invitation_button_text IS NULL OR invitation_button_text = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_button_text = 'View or change RSVP' WHERE confirmation_button_text IS NULL OR confirmation_button_text = '' OR confirmation_button_text = 'View event website'", $this->events_table ) );
         $default_confirmation_instructions = 'Add the event to your calendar below. Should your plans change, use the View or change RSVP link or contact us at {reply_to_email}.';
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET confirmation_instructions = %s WHERE confirmation_instructions IS NULL OR confirmation_instructions = ''", $default_confirmation_instructions ) );
-        $wpdb->query( "UPDATE {$this->events_table} SET registration_not_open_message = 'Registration for this event is not yet open.' WHERE registration_not_open_message IS NULL OR registration_not_open_message = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET registration_closed_message = 'Registration for this event has closed. Please contact the event team if you need assistance.' WHERE registration_closed_message IS NULL OR registration_closed_message = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET email_logo_max_width = 250 WHERE email_logo_max_width IS NULL OR email_logo_max_width < 80" );
-        $wpdb->query( "UPDATE {$this->events_table} SET email_button_hover_color = '#008fa8' WHERE email_button_hover_color IS NULL OR email_button_hover_color = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET email_divider_color = '#d9e1e5' WHERE email_divider_color IS NULL OR email_divider_color = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET details_eyebrow = 'Event details' WHERE details_eyebrow IS NULL" );
-        $wpdb->query( "UPDATE {$this->events_table} SET details_heading = 'Join us' WHERE details_heading IS NULL" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_kicker = 'Space is limited' WHERE rsvp_kicker IS NULL" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_heading = 'Please confirm your attendance' WHERE rsvp_heading IS NULL" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_intro = 'Use the email address to which your invitation was sent.' WHERE rsvp_intro IS NULL" );
-        $wpdb->query( "UPDATE {$this->events_table} SET hero_eyebrow_font_size = 12 WHERE hero_eyebrow_font_size IS NULL OR hero_eyebrow_font_size < 8" );
-        $wpdb->query( "UPDATE {$this->events_table} SET hero_eyebrow_font_weight = 700 WHERE hero_eyebrow_font_weight IS NULL OR hero_eyebrow_font_weight < 100" );
-        $wpdb->query( "UPDATE {$this->events_table} SET hero_title_font_size = 94 WHERE hero_title_font_size IS NULL OR hero_title_font_size < 30" );
-        $wpdb->query( "UPDATE {$this->events_table} SET hero_title_mobile_size = 52 WHERE hero_title_mobile_size IS NULL OR hero_title_mobile_size < 24" );
-        $wpdb->query( "UPDATE {$this->events_table} SET hero_title_font_weight = 400 WHERE hero_title_font_weight IS NULL OR hero_title_font_weight < 100" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_kicker_font_size = 12 WHERE rsvp_kicker_font_size IS NULL OR rsvp_kicker_font_size < 8" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_kicker_font_weight = 700 WHERE rsvp_kicker_font_weight IS NULL OR rsvp_kicker_font_weight < 100" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_heading_font_size = 60 WHERE rsvp_heading_font_size IS NULL OR rsvp_heading_font_size < 24" );
-        $wpdb->query( "UPDATE {$this->events_table} SET rsvp_intro_font_size = 18 WHERE rsvp_intro_font_size IS NULL OR rsvp_intro_font_size < 10" );
-        $wpdb->query( "UPDATE {$this->events_table} SET page_heading_font = 'serif' WHERE page_heading_font IS NULL OR page_heading_font = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET page_body_font = 'sans' WHERE page_body_font IS NULL OR page_body_font = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET email_heading_font = 'sans' WHERE email_heading_font IS NULL OR email_heading_font = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET email_body_font = 'sans' WHERE email_body_font IS NULL OR email_body_font = ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET email_button_font = 'sans' WHERE email_button_font IS NULL OR email_button_font = ''" );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_instructions = %s WHERE confirmation_instructions IS NULL OR confirmation_instructions = ''", $this->events_table, $default_confirmation_instructions ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET registration_not_open_message = 'Registration for this event is not yet open.' WHERE registration_not_open_message IS NULL OR registration_not_open_message = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET registration_closed_message = 'Registration for this event has closed. Please contact the event team if you need assistance.' WHERE registration_closed_message IS NULL OR registration_closed_message = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_logo_max_width = 250 WHERE email_logo_max_width IS NULL OR email_logo_max_width < 80", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_button_hover_color = '#008fa8' WHERE email_button_hover_color IS NULL OR email_button_hover_color = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_divider_color = '#d9e1e5' WHERE email_divider_color IS NULL OR email_divider_color = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET details_eyebrow = 'Event details' WHERE details_eyebrow IS NULL", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET details_heading = 'Join us' WHERE details_heading IS NULL", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_kicker = 'Space is limited' WHERE rsvp_kicker IS NULL", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_heading = 'Please confirm your attendance' WHERE rsvp_heading IS NULL", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_intro = 'Use the email address to which your invitation was sent.' WHERE rsvp_intro IS NULL", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_eyebrow_font_size = 12 WHERE hero_eyebrow_font_size IS NULL OR hero_eyebrow_font_size < 8", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_eyebrow_font_weight = 700 WHERE hero_eyebrow_font_weight IS NULL OR hero_eyebrow_font_weight < 100", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_title_font_size = 94 WHERE hero_title_font_size IS NULL OR hero_title_font_size < 30", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_title_mobile_size = 52 WHERE hero_title_mobile_size IS NULL OR hero_title_mobile_size < 24", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET hero_title_font_weight = 400 WHERE hero_title_font_weight IS NULL OR hero_title_font_weight < 100", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_kicker_font_size = 12 WHERE rsvp_kicker_font_size IS NULL OR rsvp_kicker_font_size < 8", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_kicker_font_weight = 700 WHERE rsvp_kicker_font_weight IS NULL OR rsvp_kicker_font_weight < 100", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_heading_font_size = 60 WHERE rsvp_heading_font_size IS NULL OR rsvp_heading_font_size < 24", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET rsvp_intro_font_size = 18 WHERE rsvp_intro_font_size IS NULL OR rsvp_intro_font_size < 10", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET page_heading_font = 'serif' WHERE page_heading_font IS NULL OR page_heading_font = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET page_body_font = 'sans' WHERE page_body_font IS NULL OR page_body_font = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_heading_font = 'sans' WHERE email_heading_font IS NULL OR email_heading_font = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_body_font = 'sans' WHERE email_body_font IS NULL OR email_body_font = ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET email_button_font = 'sans' WHERE email_button_font IS NULL OR email_button_font = ''", $this->events_table ) );
     }
 
     private function ensure_reminder_schema() {
         global $wpdb;
-        $event_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->events_table}", 0 );
+        $event_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $event_columns = is_array( $event_columns ) ? $event_columns : array();
         $event_definitions = array(
             'reminder_subject'     => 'varchar(255) NULL',
@@ -757,7 +765,7 @@ final class FreedomOfAssembly_Plugin {
             if ( ! in_array( $column, $event_columns, true ) ) { $wpdb->query( "ALTER TABLE {$this->events_table} ADD COLUMN {$column} {$definition}" ); }
         }
 
-        $invitee_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->invitees_table}", 0 );
+        $invitee_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->invitees_table ), 0 );
         $invitee_columns = is_array( $invitee_columns ) ? $invitee_columns : array();
         $invitee_definitions = array(
             'reminder_sent_at'     => 'datetime NULL',
@@ -773,11 +781,11 @@ final class FreedomOfAssembly_Plugin {
 
     private function ensure_reminder_defaults() {
         global $wpdb;
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reminder_subject = %s WHERE reminder_subject IS NULL OR reminder_subject = ''", 'Reminder: {event_name} — {event_date}' ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reminder_heading = %s WHERE reminder_heading IS NULL OR reminder_heading = ''", 'A reminder about {event_name}' ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reminder_body = %s WHERE reminder_body IS NULL OR reminder_body = ''", 'We look forward to seeing you at {event_name}. Event details are included below. Please use the link provided if you need to review or change your RSVP.' ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reminder_button_text = %s WHERE reminder_button_text IS NULL OR reminder_button_text = ''", 'View or change RSVP' ) );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->events_table} SET reply_to_email = %s WHERE reply_to_email = %s", '', 'legacy@example.invalid' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_subject = %s WHERE reminder_subject IS NULL OR reminder_subject = ''", $this->events_table, 'Reminder: {event_name} — {event_date}' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_heading = %s WHERE reminder_heading IS NULL OR reminder_heading = ''", $this->events_table, 'A reminder about {event_name}' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_body = %s WHERE reminder_body IS NULL OR reminder_body = ''", $this->events_table, 'We look forward to seeing you at {event_name}. Event details are included below. Please use the link provided if you need to review or change your RSVP.' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_button_text = %s WHERE reminder_button_text IS NULL OR reminder_button_text = ''", $this->events_table, 'View or change RSVP' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reply_to_email = %s WHERE reply_to_email = %s", $this->events_table, '', 'legacy@example.invalid' ) );
 
         $presets = get_option( self::OPTION_CUSTOM_PRESETS, array() );
         if ( is_array( $presets ) ) {
@@ -807,13 +815,13 @@ final class FreedomOfAssembly_Plugin {
     private function ensure_email_post_button_columns() {
         global $wpdb;
 
-        $columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->events_table}", 0 );
+        $columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         if ( ! is_array( $columns ) ) {
             $columns = array();
         }
 
         if ( ! in_array( 'invitation_post_rsvp', $columns, true ) ) {
-            $wpdb->query( "ALTER TABLE {$this->events_table} ADD invitation_post_rsvp longtext NULL AFTER invitation_body" );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD invitation_post_rsvp longtext NULL AFTER invitation_body", $this->events_table ) );
         }
 
         $feature_columns = array(
@@ -841,7 +849,7 @@ final class FreedomOfAssembly_Plugin {
             }
         }
         if ( ! in_array( 'confirmation_post_rsvp', $columns, true ) ) {
-            $wpdb->query( "ALTER TABLE {$this->events_table} ADD confirmation_post_rsvp longtext NULL AFTER confirmation_body" );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD confirmation_post_rsvp longtext NULL AFTER confirmation_body", $this->events_table ) );
         }
     }
 
@@ -852,7 +860,7 @@ final class FreedomOfAssembly_Plugin {
      */
     private function ensure_email_banner_columns() {
         global $wpdb;
-        $columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->events_table}", 0 );
+        $columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $columns = is_array( $columns ) ? $columns : array();
         $definitions = array(
             'invitation_banner_id'       => "bigint(20) unsigned NOT NULL DEFAULT 0",
@@ -867,12 +875,12 @@ final class FreedomOfAssembly_Plugin {
                 $wpdb->query( "ALTER TABLE {$this->events_table} ADD COLUMN {$column} {$definition}" );
             }
         }
-        $wpdb->query( "UPDATE {$this->events_table} SET invitation_banner_id = email_banner_id WHERE invitation_banner_id = 0 AND email_banner_id > 0" );
-        $wpdb->query( "UPDATE {$this->events_table} SET confirmation_banner_id = email_banner_id WHERE confirmation_banner_id = 0 AND email_banner_id > 0" );
-        $wpdb->query( "UPDATE {$this->events_table} SET reminder_banner_id = email_banner_id WHERE reminder_banner_id = 0 AND email_banner_id > 0" );
-        $wpdb->query( "UPDATE {$this->events_table} SET invitation_banner_alt_text = email_banner_alt_text WHERE (invitation_banner_alt_text IS NULL OR invitation_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET confirmation_banner_alt_text = email_banner_alt_text WHERE (confirmation_banner_alt_text IS NULL OR confirmation_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''" );
-        $wpdb->query( "UPDATE {$this->events_table} SET reminder_banner_alt_text = email_banner_alt_text WHERE (reminder_banner_alt_text IS NULL OR reminder_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''" );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_banner_id = email_banner_id WHERE invitation_banner_id = 0 AND email_banner_id > 0", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_banner_id = email_banner_id WHERE confirmation_banner_id = 0 AND email_banner_id > 0", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_banner_id = email_banner_id WHERE reminder_banner_id = 0 AND email_banner_id > 0", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_banner_alt_text = email_banner_alt_text WHERE (invitation_banner_alt_text IS NULL OR invitation_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET confirmation_banner_alt_text = email_banner_alt_text WHERE (confirmation_banner_alt_text IS NULL OR confirmation_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''", $this->events_table ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_banner_alt_text = email_banner_alt_text WHERE (reminder_banner_alt_text IS NULL OR reminder_banner_alt_text = '') AND email_banner_alt_text IS NOT NULL AND email_banner_alt_text <> ''", $this->events_table ) );
 
         $presets = get_option( self::OPTION_CUSTOM_PRESETS, array() );
         if ( is_array( $presets ) ) {
@@ -899,7 +907,7 @@ final class FreedomOfAssembly_Plugin {
      */
     private function ensure_multi_event_columns() {
         global $wpdb;
-        $event_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->events_table}", 0 );
+        $event_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $event_columns = is_array( $event_columns ) ? $event_columns : array();
         // Fixed schema declarations; every table identifier is passed through %i.
         if ( ! in_array( 'registration_not_open_message', $event_columns, true ) ) {
@@ -912,21 +920,21 @@ final class FreedomOfAssembly_Plugin {
             $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD confirmation_instructions longtext NULL AFTER confirmation_body", $this->events_table ) );
         }
 
-        $invitee_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->invitees_table}", 0 );
+        $invitee_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->invitees_table ), 0 );
         $invitee_columns = is_array( $invitee_columns ) ? $invitee_columns : array();
         if ( ! in_array( 'manage_token', $invitee_columns, true ) ) {
-            $wpdb->query( "ALTER TABLE {$this->invitees_table} ADD manage_token varchar(64) NULL AFTER additional_answers" );
-            $wpdb->query( "ALTER TABLE {$this->invitees_table} ADD KEY manage_token (manage_token)" );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD manage_token varchar(64) NULL AFTER additional_answers", $this->invitees_table ) );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD KEY manage_token (manage_token)", $this->invitees_table ) );
         }
         if ( ! in_array( 'unsubscribe_token', $invitee_columns, true ) ) {
-            $wpdb->query( "ALTER TABLE {$this->invitees_table} ADD unsubscribe_token varchar(64) NULL AFTER manage_token" );
-            $wpdb->query( "ALTER TABLE {$this->invitees_table} ADD KEY unsubscribe_token (unsubscribe_token)" );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD unsubscribe_token varchar(64) NULL AFTER manage_token", $this->invitees_table ) );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD KEY unsubscribe_token (unsubscribe_token)", $this->invitees_table ) );
         }
 
-        $response_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->responses_table}", 0 );
+        $response_columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->responses_table ), 0 );
         $response_columns = is_array( $response_columns ) ? $response_columns : array();
         if ( ! in_array( 'manage_token', $response_columns, true ) ) {
-            $wpdb->query( "ALTER TABLE {$this->responses_table} ADD manage_token varchar(64) NULL AFTER additional_answers" );
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD manage_token varchar(64) NULL AFTER additional_answers", $this->responses_table ) );
         }
     }
 
@@ -940,7 +948,7 @@ final class FreedomOfAssembly_Plugin {
     private function migrate_multi_event_state() {
         global $wpdb;
 
-        $event_ids = $wpdb->get_col( "SELECT id FROM {$this->events_table} ORDER BY id ASC" );
+        $event_ids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM %i ORDER BY id ASC", $this->events_table ) );
         if ( empty( $event_ids ) ) {
             $event_id = $this->create_default_event();
             if ( $event_id ) {
@@ -1221,7 +1229,7 @@ final class FreedomOfAssembly_Plugin {
         if ( $event_id ) { return $event_id; }
         $invitee_id = isset( $_REQUEST['invitee_id'] ) ? absint( $_REQUEST['invitee_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         if ( $invitee_id ) {
-            $event_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM {$this->invitees_table} WHERE id = %d LIMIT 1", $invitee_id ) );
+            $event_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT event_id FROM %i WHERE id = %d LIMIT 1", $this->invitees_table, $invitee_id ) );
             if ( $event_id ) { return $event_id; }
         }
         return $this->active_event_id();
@@ -1465,7 +1473,7 @@ final class FreedomOfAssembly_Plugin {
 
     private function confirmed_attendee_count( $event_id ) {
         global $wpdb;
-        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id = %d AND active = 1 AND rsvp_status = 'attending'", absint( $event_id ) ) );
+        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE event_id = %d AND active = 1 AND rsvp_status = 'attending'", $this->invitees_table, absint( $event_id ) ) );
     }
 
     private function event_capacity_reached( $event ) {
@@ -1665,7 +1673,7 @@ final class FreedomOfAssembly_Plugin {
 
     private function ensure_visual_background_columns() {
         global $wpdb;
-        $columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->events_table}", 0 );
+        $columns = $wpdb->get_col( $wpdb->prepare( "SHOW COLUMNS FROM %i", $this->events_table ), 0 );
         $definitions = array(
             'hero_background_mode'       => "varchar(20) NOT NULL DEFAULT 'slideshow'",
             'hero_static_image_id'       => "bigint(20) unsigned NOT NULL DEFAULT 0",
@@ -1688,7 +1696,7 @@ final class FreedomOfAssembly_Plugin {
 
     private function create_default_event() {
         global $wpdb;
-        $existing = $wpdb->get_var( "SELECT id FROM {$this->events_table} ORDER BY id ASC LIMIT 1" );
+        $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i ORDER BY id ASC LIMIT 1", $this->events_table ) );
         if ( $existing ) {
             return (int) $existing;
         }
@@ -1854,7 +1862,7 @@ final class FreedomOfAssembly_Plugin {
         }
         $slug = $base;
         $i = 2;
-        while ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->events_table} WHERE slug = %s AND id <> %d", $slug, absint( $exclude_event_id ) ) ) > 0 ) {
+        while ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE slug = %s AND id <> %d", $this->events_table, $slug, absint( $exclude_event_id ) ) ) > 0 ) {
             $slug = $base . '-' . $i;
             $i++;
         }
@@ -2101,7 +2109,7 @@ final class FreedomOfAssembly_Plugin {
             return $id;
         }
         global $wpdb;
-        $id = (int) $wpdb->get_var( "SELECT id FROM {$this->events_table} ORDER BY event_date DESC, id DESC LIMIT 1" );
+        $id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i ORDER BY event_date DESC, id DESC LIMIT 1", $this->events_table ) );
         if ( $id ) {
             update_option( self::OPTION_ACTIVE_EVENT, $id );
         }
@@ -2110,17 +2118,17 @@ final class FreedomOfAssembly_Plugin {
 
     private function get_event( $event_id ) {
         global $wpdb;
-        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->events_table} WHERE id = %d", $event_id ) );
+        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d", $this->events_table, $event_id ) );
     }
 
     private function get_event_by_page_id( $page_id ) {
         global $wpdb;
-        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->events_table} WHERE page_id = %d LIMIT 1", absint( $page_id ) ) );
+        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE page_id = %d LIMIT 1", $this->events_table, absint( $page_id ) ) );
     }
 
     private function get_events() {
         global $wpdb;
-        return $wpdb->get_results( "SELECT * FROM {$this->events_table} ORDER BY event_date DESC, id DESC" );
+        return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i ORDER BY event_date DESC, id DESC", $this->events_table ) );
     }
 
     /**
@@ -2464,12 +2472,12 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         do {
             $token = wp_generate_password( 48, false, false );
-            $exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE manage_token = %s", $token ) );
+            $exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE manage_token = %s", $this->invitees_table, $token ) );
         } while ( $exists );
         // Do not overwrite a token created concurrently, or a token rotated after an email correction.
         $saved = $wpdb->update( $this->invitees_table, array( 'manage_token' => $token, 'updated_at' => current_time( 'mysql' ) ), array( 'id' => (int) $invitee->id, 'email_normalized' => $invitee->email_normalized, 'manage_token' => $invitee->manage_token ), array( '%s', '%s' ), array( '%d', '%s', '%s' ) );
         if ( 1 !== $saved ) {
-            $current = $wpdb->get_row( $wpdb->prepare( "SELECT email_normalized, manage_token FROM {$this->invitees_table} WHERE id = %d", (int) $invitee->id ) );
+            $current = $wpdb->get_row( $wpdb->prepare( "SELECT email_normalized, manage_token FROM %i WHERE id = %d", $this->invitees_table, (int) $invitee->id ) );
             if ( ! $current || $current->email_normalized !== $invitee->email_normalized || empty( $current->manage_token ) ) { return ''; }
             $token = (string) $current->manage_token;
         }
@@ -2671,12 +2679,12 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         do {
             $token = wp_generate_password( 48, false, false );
-            $exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE unsubscribe_token = %s", $token ) );
+            $exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE unsubscribe_token = %s", $this->invitees_table, $token ) );
         } while ( $exists );
         // Do not overwrite a token created concurrently, or a token rotated after an email correction.
         $saved = $wpdb->update( $this->invitees_table, array( 'unsubscribe_token' => $token, 'updated_at' => current_time( 'mysql' ) ), array( 'id' => (int) $invitee->id, 'email_normalized' => $invitee->email_normalized, 'unsubscribe_token' => $invitee->unsubscribe_token ), array( '%s', '%s' ), array( '%d', '%s', '%s' ) );
         if ( 1 !== $saved ) {
-            $current = $wpdb->get_row( $wpdb->prepare( "SELECT email_normalized, unsubscribe_token FROM {$this->invitees_table} WHERE id = %d", (int) $invitee->id ) );
+            $current = $wpdb->get_row( $wpdb->prepare( "SELECT email_normalized, unsubscribe_token FROM %i WHERE id = %d", $this->invitees_table, (int) $invitee->id ) );
             if ( ! $current || $current->email_normalized !== $invitee->email_normalized || empty( $current->unsubscribe_token ) ) { return ''; }
             $token = (string) $current->unsubscribe_token;
         }
@@ -2688,7 +2696,7 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         $normalized = $this->normalize_email( $email );
         if ( ! $normalized ) { return null; }
-        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->suppressions_table} WHERE email_normalized = %s AND active = 1", $normalized ) );
+        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE email_normalized = %s AND active = 1", $this->suppressions_table, $normalized ) );
     }
 
     private function is_globally_suppressed( $email ) {
@@ -2706,7 +2714,7 @@ final class FreedomOfAssembly_Plugin {
         $reason_code = sanitize_key( $args['reason_code'] );
         if ( $reason_code && ! isset( $reason_options[ $reason_code ] ) ) { $reason_code = 'other'; }
         $now = current_time( 'mysql' );
-        $existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->suppressions_table} WHERE email_normalized = %s", $normalized ) );
+        $existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE email_normalized = %s", $this->suppressions_table, $normalized ) );
         $data = array(
             'email'             => $email,
             'email_normalized'  => $normalized,
@@ -2729,7 +2737,7 @@ final class FreedomOfAssembly_Plugin {
             $ok = $wpdb->insert( $this->suppressions_table, $data );
         }
         if ( false === $ok ) { return new WP_Error( 'suppression_failed', 'The unsubscribe request could not be saved.' ); }
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} SET invitation_queued = 0, invitation_last_error = %s, updated_at = %s WHERE email_normalized = %s AND invitation_sent = 0", 'Globally unsubscribed', $now, $normalized ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_queued = 0, invitation_last_error = %s, updated_at = %s WHERE email_normalized = %s AND invitation_sent = 0", $this->invitees_table, 'Globally unsubscribed', $now, $normalized ) );
         return $this->suppression_record( $email );
     }
 
@@ -2789,7 +2797,7 @@ final class FreedomOfAssembly_Plugin {
         $email = sanitize_email( $email );
         $normalized = $this->normalize_email( $email );
         if ( ! is_email( $email ) || ! $normalized ) { return new WP_Error( 'invalid_email', 'Enter a valid email address.' ); }
-        $record = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->suppressions_table} WHERE email_normalized = %s", $normalized ) );
+        $record = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE email_normalized = %s", $this->suppressions_table, $normalized ) );
         if ( ! $record || empty( $record->active ) ) { return array( 'status' => 'already_subscribed', 'email' => $email ); }
         $now = current_time( 'mysql' );
         $ok = $wpdb->update(
@@ -2800,7 +2808,7 @@ final class FreedomOfAssembly_Plugin {
             array( '%d' )
         );
         if ( false === $ok ) { return new WP_Error( 'restore_failed', 'Your subscription preference could not be updated. Please try again.' ); }
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} SET invitation_last_error = NULL, updated_at = %s WHERE email_normalized = %s AND invitation_last_error = %s", $now, $normalized, 'Globally unsubscribed' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_last_error = NULL, updated_at = %s WHERE email_normalized = %s AND invitation_last_error = %s", $this->invitees_table, $now, $normalized, 'Globally unsubscribed' ) );
         return array( 'status'=>'subscribed', 'email'=>$email );
     }
 
@@ -2897,7 +2905,7 @@ final class FreedomOfAssembly_Plugin {
 
         if ( $token ) {
             global $wpdb;
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE unsubscribe_token = %s", $token ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE unsubscribe_token = %s", $this->invitees_table, $token ) );
             if ( ! $invitee || $this->normalize_email( $invitee->email ) !== $this->normalize_email( $email ) ) {
                 return new WP_Error( 'email_mismatch', 'The email address did not match the invitation. Please try again.' );
             }
@@ -2939,7 +2947,7 @@ final class FreedomOfAssembly_Plugin {
         $verified_invitee = null;
         if ( $token ) {
             global $wpdb;
-            $verified_invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE unsubscribe_token = %s", $token ) );
+            $verified_invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE unsubscribe_token = %s", $this->invitees_table, $token ) );
         }
 
         $message = '';
@@ -3051,7 +3059,7 @@ final class FreedomOfAssembly_Plugin {
         }
         if ( $token ) {
             global $wpdb;
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE unsubscribe_token = %s", $token ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE unsubscribe_token = %s", $this->invitees_table, $token ) );
             if ( ! $invitee || $this->normalize_email( $invitee->email ) !== $this->normalize_email( $email ) ) {
                 wp_safe_redirect( add_query_arg( 'freedomofassembly_unsubscribe_error', rawurlencode( 'The email address did not match the invitation. Please try again.' ), add_query_arg( 'freedomofassembly_unsubscribe', rawurlencode( $token ), $return ) ) ); exit;
             }
@@ -3092,7 +3100,7 @@ final class FreedomOfAssembly_Plugin {
                 exit;
             }
             global $wpdb;
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE unsubscribe_token = %s", $token ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE unsubscribe_token = %s", $this->invitees_table, $token ) );
             if ( $invitee ) { $record = $this->record_suppression( $invitee->email, array( 'source_event_id'=>(int)$invitee->event_id, 'source_invitee_id'=>(int)$invitee->id, 'method'=>'one_click_invitation' ) ); }
         }
         if ( $record && ! is_wp_error( $record ) ) {
@@ -3604,8 +3612,8 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         $invitee = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s",
-                $event_id,
+                "SELECT * FROM %i WHERE event_id = %d AND email_normalized = %s",
+                $this->invitees_table, $event_id,
                 $email
             )
         );
@@ -3662,16 +3670,16 @@ final class FreedomOfAssembly_Plugin {
                 if(isset($proof['new_email']) && 'public'===($event->registration_access??'') && 'open'===$this->registration_state($event)){
                     $verified=$this->normalize_email($proof['new_email']);
                     if($verified){
-                        $candidate=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE event_id=%d AND email_normalized=%s",$event_id,$verified));
+                        $candidate=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND email_normalized=%s",$this->invitees_table, $event_id,$verified));
                         if(!$candidate && !$wpdb->last_error && (!$this->foa_open_rsvp($event)||!$this->wl_blocked($event,$verified))){
                             $now=current_time('mysql');
                             $wpdb->insert($this->invitees_table,array('event_id'=>$event_id,'email'=>$verified,'email_normalized'=>$verified,'invitation_source'=>'public','active'=>1,'rsvp_status'=>'no_response','created_at'=>$now,'updated_at'=>$now));
-                            $candidate=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE event_id=%d AND email_normalized=%s",$event_id,$verified));
+                            $candidate=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE event_id=%d AND email_normalized=%s",$this->invitees_table, $event_id,$verified));
                         }
                         if($candidate && (int)$candidate->active===1) $invitee=$candidate;
                     }
                 } elseif(isset($proof['id'],$proof['fingerprint'])){
-                    $candidate=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE id=%d AND event_id=%d AND active=1",$proof['id'],$event_id));
+                    $candidate=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND event_id=%d AND active=1",$this->invitees_table, $proof['id'],$event_id));
                     if($candidate && hash_equals($proof['fingerprint'],$this->invitee_session_fingerprint($candidate))) $invitee=$candidate;
                 }
                 if($invitee && $this->foa_open_rsvp($event) && 'attending'!==$invitee->rsvp_status && $this->wl_blocked($event,$invitee->email_normalized)) $invitee=null;
@@ -3728,7 +3736,7 @@ final class FreedomOfAssembly_Plugin {
         }
 
         global $wpdb;
-        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $invitee_id, $event_id ) );
+        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $invitee_id, $event_id ) );
         $event = $this->get_event( $event_id );
         if ( ! $invitee || ! $event || 'published' !== $event->status || ! $this->invitee_session_matches( $token, $invitee ) ) {
             $this->public_session_expired();
@@ -3751,7 +3759,7 @@ final class FreedomOfAssembly_Plugin {
         $lock=$this->foa_event_lock($event_id);
         if(!$lock) wp_send_json_error(array('message'=>'Registration is busy. Please try again.'),503);
         $event=$this->get_event($event_id);
-        $invitee=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE id=%d AND event_id=%d AND active=1",$invitee_id,$event_id));
+        $invitee=$wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id=%d AND event_id=%d AND active=1",$this->invitees_table, $invitee_id,$event_id));
         if(!$event || 'published'!==$event->status || !$invitee || !$this->invitee_session_matches($token,$invitee)){
             $this->foa_event_unlock($lock); $this->public_session_expired();
         }
@@ -3800,7 +3808,7 @@ final class FreedomOfAssembly_Plugin {
             wp_send_json_error( array( 'code' => 'freedomofassembly_technical_failure', 'message' => 'We could not save your response. Please try again.', 'reference' => $ref ), 500 );
         }
         if ( 0 === $rsvp_saved ) {
-            $current = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $invitee_id, $event_id ) );
+            $current = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $invitee_id, $event_id ) );
             if ( ! $current || $current->email_normalized !== $invitee->email_normalized || ! $this->invitee_session_matches( $token, $current ) ) { $this->public_session_expired(); }
             if ( $current->rsvp_status !== $status || $current->response_at !== $now ) { $this->public_session_expired(); }
         }
@@ -3894,15 +3902,15 @@ final class FreedomOfAssembly_Plugin {
             wp_send_json_error( array( 'message' => 'This event has reached its current capacity and additional attendee invitations are no longer available.' ) );
         }
         global $wpdb;
-        $source_invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $source_invitee_id, $event_id ) );
+        $source_invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $source_invitee_id, $event_id ) );
         if ( ! $source_invitee || ! $this->invitee_session_matches( $token, $source_invitee ) ) {
             $this->public_session_expired();
         }
-        $existing_invitee = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s AND active = 1 LIMIT 1", $event_id, $email ) );
+        $existing_invitee = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE event_id = %d AND email_normalized = %s AND active = 1 LIMIT 1", $this->invitees_table, $event_id, $email ) );
         if ( $existing_invitee ) {
             wp_send_json_error( array( 'message' => 'This person is already on the event invitation list.' ) );
         }
-        $existing_referral = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->referrals_table} WHERE event_id = %d AND email_normalized = %s AND status IN ('pending','approved','invited','invite_failed') ORDER BY id DESC LIMIT 1", $event_id, $email ) );
+        $existing_referral = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE event_id = %d AND email_normalized = %s AND status IN ('pending','approved','invited','invite_failed') ORDER BY id DESC LIMIT 1", $this->referrals_table, $event_id, $email ) );
         if ( $existing_referral ) {
             wp_send_json_error( array( 'message' => 'This person has already been nominated or invited for this event.' ) );
         }
@@ -4438,7 +4446,7 @@ final class FreedomOfAssembly_Plugin {
 
     private function get_referral( $referral_id ) {
         global $wpdb;
-        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->referrals_table} WHERE id = %d", absint( $referral_id ) ) );
+        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d", $this->referrals_table, absint( $referral_id ) ) );
     }
 
     private function nomination_review_url( $referral ) {
@@ -4524,10 +4532,10 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         if ( ! $event || ! $referral ) { return new WP_Error( 'invalid_referral', 'Referral information is incomplete.' ); }
         $normalized = $this->normalize_email( $referral->email );
-        $existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s", (int) $event->id, $normalized ) );
+        $existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND email_normalized = %s", $this->invitees_table, (int) $event->id, $normalized ) );
         if ( $existing ) { return new WP_Error( 'duplicate_invitee', 'This person is already on the event invitation list.' ); }
         if ( $this->event_capacity_reached( $event ) ) { return new WP_Error( 'capacity_reached', 'The event has reached its current capacity.' ); }
-        $source_invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d", (int) $referral->source_invitee_id, (int) $event->id ) );
+        $source_invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d", $this->invitees_table, (int) $referral->source_invitee_id, (int) $event->id ) );
         if ( ! $source_invitee ) { return new WP_Error( 'source_missing', 'The originating attendee record could not be found.' ); }
         $now = current_time( 'mysql' );
         $inserted = $wpdb->insert( $this->invitees_table, array(
@@ -4550,7 +4558,7 @@ final class FreedomOfAssembly_Plugin {
             'updated_at'                  => $now,
         ) );
         if ( ! $inserted ) { return new WP_Error( 'invitee_create_failed', 'The referred attendee could not be added to the invitation list.' ); }
-        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d", (int) $wpdb->insert_id ) );
+        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d", $this->invitees_table, (int) $wpdb->insert_id ) );
         $email_sent = false;
         if ( $send_invitation && $invitee ) { $email_sent = $this->send_invitation_email( $event, $invitee ); }
         return array( 'invitee' => $invitee, 'email_sent' => (bool) $email_sent );
@@ -4615,7 +4623,7 @@ final class FreedomOfAssembly_Plugin {
         $sent = $this->alpha_mail( $invitee->email, $subject, $html, $this->mail_headers( $event ) );
         $now = current_time( 'mysql' );
         if ( $sent ) {
-            $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} SET reminder_sent_at = %s, reminder_count = reminder_count + 1, reminder_sent_method = 'wordpress', reminder_last_status = 'sent', reminder_last_error = NULL, updated_at = %s WHERE id = %d AND event_id = %d", $now, $now, (int) $invitee->id, (int) $event->id ) );
+            $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_sent_at = %s, reminder_count = reminder_count + 1, reminder_sent_method = 'wordpress', reminder_last_status = 'sent', reminder_last_error = NULL, updated_at = %s WHERE id = %d AND event_id = %d", $this->invitees_table, $now, $now, (int) $invitee->id, (int) $event->id ) );
             $this->record_reminder_history( $event->id, $invitee, 'wordpress', 'sent', $subject );
             return true;
         }
@@ -4746,8 +4754,8 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT rsvp_status, COUNT(*) AS total FROM {$this->invitees_table} WHERE event_id = %d AND active = 1 GROUP BY rsvp_status",
-                $event_id
+                "SELECT rsvp_status, COUNT(*) AS total FROM %i WHERE event_id = %d AND active = 1 GROUP BY rsvp_status",
+                $this->invitees_table, $event_id
             ),
             OBJECT_K
         );
@@ -4815,7 +4823,7 @@ final class FreedomOfAssembly_Plugin {
         foreach($events as $e){$id=(int)$e->id;$ids[]=$id;$counts[$id]=array('attending'=>0,'not_attending'=>0,'no_response'=>0,'total'=>0);}
         foreach(array_chunk($ids,200) as $chunk){
             $placeholders=implode(',',array_fill(0,count($chunk),'%d'));
-            $rows=$wpdb->get_results($wpdb->prepare("SELECT event_id,rsvp_status,COUNT(*) AS total FROM {$this->invitees_table} WHERE active=1 AND event_id IN ($placeholders) GROUP BY event_id,rsvp_status",$chunk));
+            $rows=$wpdb->get_results($wpdb->prepare("SELECT event_id,rsvp_status,COUNT(*) AS total FROM %i WHERE active=1 AND event_id IN ($placeholders) GROUP BY event_id,rsvp_status",array_merge([$this->invitees_table],$chunk)));
             if($wpdb->last_error){foreach($chunk as $id) $counts[$id]=null;continue;}
             foreach((array)$rows as $r){
                 $id=(int)$r->event_id;
@@ -5669,7 +5677,7 @@ final class FreedomOfAssembly_Plugin {
         $contributor_invited_by = 'event_contributor' === $current_event_access ? $this->contributor_invited_by_code() : '';
         $current_source_contact = $this->event_source_contact_for_user();
         $contributor_invited_by_email = 'event_contributor' === $current_event_access ? ( $current_source_contact['email'] ?? '' ) : '';
-        $pending_nominations = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->referrals_table} WHERE event_id = %d AND referral_type = 'nominate' AND status = 'pending' ORDER BY created_at ASC, id ASC", $event_id ) );
+        $pending_nominations = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND referral_type = 'nominate' AND status = 'pending' ORDER BY created_at ASC, id ASC", $this->referrals_table, $event_id ) );
         $pending_nominations = array_values( array_filter( (array) $pending_nominations, function( $referral ) { return $this->can_review_nomination( $referral ); } ) );
         $requested_nomination_id = absint( $_GET['nomination_id'] ?? 0 );
         $status = isset( $_GET['status'] ) && is_string( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
@@ -5747,7 +5755,7 @@ final class FreedomOfAssembly_Plugin {
         $emails = array_values( array_unique( array_filter( array_map( function( $row ) { return $this->normalize_email( $row->email ); }, (array) $invitees ) ) ) );
         foreach ( array_chunk( $emails, 250 ) as $chunk ) {
             $placeholders = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
-            $matches = $wpdb->get_col( $wpdb->prepare( "SELECT email_normalized FROM {$this->suppressions_table} WHERE active = 1 AND email_normalized IN ($placeholders)", $chunk ) );
+            $matches = $wpdb->get_col( $wpdb->prepare( "SELECT email_normalized FROM %i WHERE active = 1 AND email_normalized IN ($placeholders)", array_merge([$this->suppressions_table],$chunk) ) );
             if ( $wpdb->last_error ) { $suppression_lookup_ok = false; break; }
             foreach ( $matches as $email ) { $suppressed[ $this->normalize_email( $email ) ] = true; }
         }
@@ -6217,9 +6225,12 @@ final class FreedomOfAssembly_Plugin {
         $this->require_admin();
         global $wpdb;
         $search = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-        $where = 'active = 1';
-        if ( $search ) { $where .= $wpdb->prepare( ' AND (email LIKE %s OR reason_text LIKE %s)', '%' . $wpdb->esc_like( $search ) . '%', '%' . $wpdb->esc_like( $search ) . '%' ); }
-        $rows = $wpdb->get_results( "SELECT * FROM {$this->suppressions_table} WHERE {$where} ORDER BY unsubscribed_at DESC LIMIT 2000" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        if ( $search ) {
+            $like = '%' . $wpdb->esc_like( $search ) . '%';
+            $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE active = 1 AND (email LIKE %s OR reason_text LIKE %s) ORDER BY unsubscribed_at DESC LIMIT 2000", $this->suppressions_table, $like, $like ) );
+        } else {
+            $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE active = 1 ORDER BY unsubscribed_at DESC LIMIT 2000", $this->suppressions_table ) );
+        }
         $reasons = $this->unsubscribe_reason_options();
         $export_url = wp_nonce_url( add_query_arg( 'action', 'freedomofassembly_export_suppressions', admin_url( 'admin-post.php' ) ), 'freedomofassembly_export_suppressions' );
         ?>
@@ -6248,7 +6259,7 @@ final class FreedomOfAssembly_Plugin {
         $id = absint( $_POST['suppression_id'] ?? 0 );
         check_admin_referer( 'freedomofassembly_restore_suppression_' . $id );
         global $wpdb;
-        $record = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->suppressions_table} WHERE id = %d", $id ) );
+        $record = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d", $this->suppressions_table, $id ) );
         if ( ! $record ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-suppressions', array( 'freedomofassembly_message' => 'Suppression record not found.', 'freedomofassembly_error' => 1 ) ) );
             exit;
@@ -6261,14 +6272,14 @@ final class FreedomOfAssembly_Plugin {
             array( '%d', '%s', '%d', '%s', '%s' ),
             array( '%d' )
         );
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} SET invitation_last_error = NULL, updated_at = %s WHERE email_normalized = %s AND invitation_last_error = %s", $now, $record->email_normalized, 'Globally unsubscribed' ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_last_error = NULL, updated_at = %s WHERE email_normalized = %s AND invitation_last_error = %s", $this->invitees_table, $now, $record->email_normalized, 'Globally unsubscribed' ) );
         wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-suppressions', array( 'freedomofassembly_message' => 'Address restored for future event invitations.' ) ) );
         exit;
     }
 
     public function handle_export_suppressions() {
         $this->require_admin(); check_admin_referer('freedomofassembly_export_suppressions'); global $wpdb;
-        $rows = $wpdb->get_results("SELECT * FROM {$this->suppressions_table} WHERE active = 1 ORDER BY unsubscribed_at DESC");
+        $rows = $wpdb->get_results($wpdb->prepare( "SELECT * FROM %i WHERE active = 1 ORDER BY unsubscribed_at DESC", $this->suppressions_table ));
         nocache_headers(); header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="freedomofassembly-events-global-suppression-list.csv"');
         $out = self::foa_open_csv_output(); self::foa_write_row($out,array('Email','Unsubscribed Date','Source Event ID','Method','Reason','Comments'));
         foreach($rows as $row){self::foa_write_row($out,array($row->email,$row->unsubscribed_at,$row->source_event_id,$row->method,$row->reason_code,$row->reason_text));} self::foa_close_csv( $out ); exit;
@@ -6582,11 +6593,11 @@ final class FreedomOfAssembly_Plugin {
             <?php
             global $wpdb;
             $queue_counts = $wpdb->get_row( $wpdb->prepare(
-                "SELECT COUNT(*) AS total, SUM(CASE WHEN invitation_sent = 1 THEN 1 ELSE 0 END) AS sent, SUM(CASE WHEN invitation_queued = 1 AND invitation_sent = 0 THEN 1 ELSE 0 END) AS queued, SUM(CASE WHEN invitation_sent = 0 THEN 1 ELSE 0 END) AS unsent, SUM(CASE WHEN invitation_attempts >= 3 AND invitation_sent = 0 THEN 1 ELSE 0 END) AS failed FROM {$this->invitees_table} WHERE event_id = %d AND active = 1",
-                $event_id
+                "SELECT COUNT(*) AS total, SUM(CASE WHEN invitation_sent = 1 THEN 1 ELSE 0 END) AS sent, SUM(CASE WHEN invitation_queued = 1 AND invitation_sent = 0 THEN 1 ELSE 0 END) AS queued, SUM(CASE WHEN invitation_sent = 0 THEN 1 ELSE 0 END) AS unsent, SUM(CASE WHEN invitation_attempts >= 3 AND invitation_sent = 0 THEN 1 ELSE 0 END) AS failed FROM %i WHERE event_id = %d AND active = 1",
+                $this->invitees_table, $event_id
             ) );
             $since = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS );
-            $sent_24 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id = %d AND invitation_sent = 1 AND (invitation_sent_method <> 'outlook' OR invitation_sent_method IS NULL) AND invitation_sent_at >= %s", $event_id, $since ) );
+            $sent_24 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE event_id = %d AND invitation_sent = 1 AND (invitation_sent_method <> 'outlook' OR invitation_sent_method IS NULL) AND invitation_sent_at >= %s", $this->invitees_table, $event_id, $since ) );
             ?>
             <section class="freedomofassembly-admin-card" id="freedomofassembly-invitation-queue">
                 <h2>Invitation batch queue</h2>
@@ -7122,7 +7133,7 @@ final class FreedomOfAssembly_Plugin {
         $new_id = (int) $wpdb->insert_id;
         $copied_invitees = 0;
         if ( ! empty( $_POST['copy_invitees'] ) ) {
-            $invitees = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND active = 1 ORDER BY id ASC", $event_id ) );
+            $invitees = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND active = 1 ORDER BY id ASC", $this->invitees_table, $event_id ) );
             foreach ( $invitees as $invitee ) {
                 $result = $wpdb->insert(
                     $this->invitees_table,
@@ -7323,7 +7334,7 @@ final class FreedomOfAssembly_Plugin {
             wp_delete_post( $page_id, true );
         }
 
-        $next_id = (int) $wpdb->get_var( "SELECT id FROM {$this->events_table} ORDER BY event_date DESC, id DESC LIMIT 1" );
+        $next_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i ORDER BY event_date DESC, id DESC LIMIT 1", $this->events_table ) );
         update_option( self::OPTION_ACTIVE_EVENT, $next_id );
         wp_safe_redirect( $this->admin_url_for( 'freedomofassembly', array( 'event_id' => $next_id, 'freedomofassembly_message' => 'Event and all associated data were permanently deleted.' ) ) );
         exit;
@@ -7337,7 +7348,7 @@ final class FreedomOfAssembly_Plugin {
      */
     private function migrate_event_pages_to_footer_template() {
         global $wpdb;
-        $page_ids = $wpdb->get_col( "SELECT page_id FROM {$this->events_table} WHERE page_id IS NOT NULL AND page_id > 0" );
+        $page_ids = $wpdb->get_col( $wpdb->prepare( "SELECT page_id FROM %i WHERE page_id IS NOT NULL AND page_id > 0", $this->events_table ) );
         foreach ( (array) $page_ids as $page_id ) {
             $page_id = absint( $page_id );
             if ( ! $page_id || 'page-template-blank.php' !== (string) get_post_meta( $page_id, '_wp_page_template', true ) ) {
@@ -7447,7 +7458,7 @@ final class FreedomOfAssembly_Plugin {
             if ( $source_user && '' === $source_detail_name ) { $source_detail_name = $source_user->display_name ?: $submitted_host; }
         }
         // Individual additions must not overwrite an existing guest or their response.
-        $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s", $event_id, $email ) );
+        $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE event_id = %d AND email_normalized = %s", $this->invitees_table, $event_id, $email ) );
         if ( $existing ) { $this->invitee_edit_redirect( $event_id, 'This email already belongs to an invitee for this event. Search for the existing record instead.', true ); }
         $first_name = sanitize_text_field( wp_unslash( $_POST['first_name'] ?? '' ) );
         $last_name = sanitize_text_field( wp_unslash( $_POST['last_name'] ?? '' ) );
@@ -7485,7 +7496,7 @@ final class FreedomOfAssembly_Plugin {
         $send_invite = $can_manage && 'no_response' === $status && ! empty( $_POST['send_invite'] );
         $send_confirmation = $can_manage && 'attending' === $status && ! empty( $_POST['send_confirmation'] );
         if ( $send_invite || $send_confirmation ) {
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $invitee_id, $event_id ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $invitee_id, $event_id ) );
             if ( ! $invitee || $invitee->rsvp_status !== $status || $invitee->email_normalized !== $email || $this->is_globally_suppressed( $email ) ) {
                 $this->invitee_edit_redirect( $event_id, $message . ' Email not sent: record changed, unavailable or globally unsubscribed.', true );
             }
@@ -7503,7 +7514,7 @@ final class FreedomOfAssembly_Plugin {
     private function upsert_invitee( $event_id, $first_name, $last_name, $organization, $email, $host, $host_email = '', $host_user_id = 0, $host_name = '' ) {
         global $wpdb;
         $normalized = $this->normalize_email( $email );
-        $existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s", $event_id, $normalized ) );
+        $existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND email_normalized = %s", $this->invitees_table, $event_id, $normalized ) );
         $now = current_time( 'mysql' );
         $host_email = sanitize_email( $host_email );
         $new_detail = is_email( $host_email ) ? array(
@@ -7752,7 +7763,7 @@ final class FreedomOfAssembly_Plugin {
             $result = $this->upsert_invitee( $event_id, sanitize_text_field( $get( 'first_name' ) ), sanitize_text_field( $get( 'last_name' ) ), sanitize_text_field( $get( 'organization' ) ), $email, $host_name, $host_email, $host_user ? (int) $host_user->ID : 0, $host_name );
             if ( 'created' === $result ) { $created++; } else { $updated++; }
             if ( ( $queue_all_imported || $this->csv_truthy( $get( 'send_invite' ) ) ) && ! $this->is_globally_suppressed( $email ) ) {
-                $invitee_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s AND invitation_sent = 0", $event_id, $email ) );
+                $invitee_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE event_id = %d AND email_normalized = %s AND invitation_sent = 0", $this->invitees_table, $event_id, $email ) );
                 if ( $invitee_id ) {
                     $wpdb->update( $this->invitees_table, array( 'invitation_queued' => 1, 'invitation_attempts' => 0, 'invitation_last_error' => null, 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $invitee_id ) );
                     $queued++;
@@ -7811,7 +7822,7 @@ final class FreedomOfAssembly_Plugin {
             if ( ! is_email( $email ) ) { $invalid++; continue; }
             if ( isset( $seen[ $email ] ) ) { $duplicates++; continue; }
             $seen[ $email ] = true;
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT id, invitation_sent, invitation_sent_method FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s AND active = 1", $event_id, $email ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT id, invitation_sent, invitation_sent_method FROM %i WHERE event_id = %d AND email_normalized = %s AND active = 1", $this->invitees_table, $event_id, $email ) );
             if ( ! $invitee ) { $not_found++; continue; }
             if ( (int) $invitee->invitation_sent === 1 && 'outlook' === $invitee->invitation_sent_method ) { $already++; continue; }
             $sent_at = current_time( 'mysql' );
@@ -7887,7 +7898,7 @@ final class FreedomOfAssembly_Plugin {
             if ( ! is_email( $email ) ) { $invalid++; continue; }
             if ( isset( $seen[ $email ] ) ) { $duplicates++; continue; }
             $seen[ $email ] = true;
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND email_normalized = %s AND active = 1", $event_id, $email ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND email_normalized = %s AND active = 1", $this->invitees_table, $event_id, $email ) );
             if ( ! $invitee ) { $not_found++; continue; }
             $data = array();
             $formats = array();
@@ -8002,7 +8013,7 @@ final class FreedomOfAssembly_Plugin {
         if ( 'send_now' === $action ) {
             $ids = array_slice( $ids, 0, 10 );
             foreach ( $ids as $id ) {
-                $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $id, $event_id ) );
+                $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $id, $event_id ) );
                 if ( $invitee && $event && $this->send_invitation_email( $event, $invitee ) ) {
                     $processed++;
                 } else {
@@ -8013,7 +8024,7 @@ final class FreedomOfAssembly_Plugin {
         } elseif ( 'queue_selected' === $action ) {
             $suppressed = 0;
             foreach ( $ids as $id ) {
-                $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1 AND invitation_sent = 0", $id, $event_id ) );
+                $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1 AND invitation_sent = 0", $this->invitees_table, $id, $event_id ) );
                 if ( ! $invitee ) { continue; }
                 if ( $this->is_globally_suppressed( $invitee->email ) ) {
                     $wpdb->update( $this->invitees_table, array( 'invitation_queued'=>0, 'invitation_last_error'=>'Globally unsubscribed', 'updated_at'=>current_time('mysql') ), array( 'id'=>(int)$invitee->id ) );
@@ -8064,11 +8075,11 @@ final class FreedomOfAssembly_Plugin {
             $wpdb->query( 'START TRANSACTION' );
             $delete_failed = false;
             foreach ( $ids as $id ) {
-                $invitee_exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->invitees_table} WHERE id = %d AND event_id = %d", $id, $event_id ) );
+                $invitee_exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE id = %d AND event_id = %d", $this->invitees_table, $id, $event_id ) );
                 if ( ! $invitee_exists ) { continue; }
                 if ( false === $wpdb->delete( $this->responses_table, array( 'invitee_id' => $id, 'event_id' => $event_id ), array( '%d', '%d' ) ) ) { $delete_failed = true; break; }
                 if ( false === $wpdb->delete( $this->reminders_table, array( 'invitee_id' => $id, 'event_id' => $event_id ), array( '%d', '%d' ) ) ) { $delete_failed = true; break; }
-                $wpdb->query( $wpdb->prepare( "DELETE FROM {$this->referrals_table} WHERE event_id = %d AND (source_invitee_id = %d OR created_invitee_id = %d)", $event_id, $id, $id ) );
+                $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE event_id = %d AND (source_invitee_id = %d OR created_invitee_id = %d)", $this->referrals_table, $event_id, $id, $id ) );
                 $deleted = $wpdb->delete( $this->invitees_table, array( 'id' => $id, 'event_id' => $event_id ), array( '%d', '%d' ) );
                 if ( false === $deleted ) { $delete_failed = true; break; }
                 if ( $deleted > 0 ) { $processed++; }
@@ -8111,7 +8122,7 @@ final class FreedomOfAssembly_Plugin {
             $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
             $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND active = 1 AND id IN ({$placeholders}) ORDER BY last_name ASC, first_name ASC", array_merge( array( $this->invitees_table, $event_id ), $ids ) ) );
         }
-        $history = $wpdb->get_results( $wpdb->prepare( "SELECT r.*, i.first_name, i.last_name, i.updated_first_name, i.updated_last_name FROM {$this->reminders_table} r LEFT JOIN {$this->invitees_table} i ON i.id = r.invitee_id WHERE r.event_id = %d ORDER BY r.sent_at DESC, r.id DESC LIMIT 100", $event_id ) );
+        $history = $wpdb->get_results( $wpdb->prepare( "SELECT r.*, i.first_name, i.last_name, i.updated_first_name, i.updated_last_name FROM %i r LEFT JOIN %i i ON i.id = r.invitee_id WHERE r.event_id = %d ORDER BY r.sent_at DESC, r.id DESC LIMIT 100", $this->reminders_table, $this->invitees_table, $event_id ) );
         ?>
         <div class="wrap freedomofassembly-admin-wrap freedomofassembly-reminder-admin">
             <h1>Reminder Emails</h1>
@@ -8181,7 +8192,7 @@ final class FreedomOfAssembly_Plugin {
         $this->require_reminder_access( absint( $selection['event_id'] ) );
         $event = $this->get_event( absint( $selection['event_id'] ) );
         global $wpdb;
-        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $ids[ $index ], absint( $selection['event_id'] ) ) );
+        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $ids[ $index ], absint( $selection['event_id'] ) ) );
         $subject = isset( $_POST['subject'] ) ? sanitize_text_field( wp_unslash( $_POST['subject'] ) ) : '';
         $body = isset( $_POST['body'] ) ? wp_kses_post( wp_unslash( $_POST['body'] ) ) : '';
         $result = $this->send_reminder_email( $event, $invitee, $subject, $body );
@@ -8220,10 +8231,10 @@ final class FreedomOfAssembly_Plugin {
         $processed = 0;
         $suppressed = 0;
         foreach ( array_values( array_filter( array_map( 'absint', (array) $ids ) ) ) as $id ) {
-            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1", $id, $event_id ) );
+            $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1", $this->invitees_table, $id, $event_id ) );
             if ( ! $invitee ) { continue; }
             if ( $this->is_globally_suppressed( $invitee->email ) ) { $suppressed++; continue; }
-            $updated = $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} SET reminder_sent_at = %s, reminder_count = reminder_count + 1, reminder_sent_method = 'outlook', reminder_last_status = 'sent_external', reminder_last_error = NULL, updated_at = %s WHERE id = %d AND event_id = %d", $now, $now, $id, $event_id ) );
+            $updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET reminder_sent_at = %s, reminder_count = reminder_count + 1, reminder_sent_method = 'outlook', reminder_last_status = 'sent_external', reminder_last_error = NULL, updated_at = %s WHERE id = %d AND event_id = %d", $this->invitees_table, $now, $now, $id, $event_id ) );
             if ( false === $updated ) { continue; }
             $subject = $event ? $this->replace_email_tokens( $event->reminder_subject ?? 'Reminder: {event_name} — {event_date}', $event, $invitee, 'text' ) : '';
             $this->record_reminder_history( $event_id, $invitee, 'outlook', 'sent_external', $subject );
@@ -8263,7 +8274,7 @@ final class FreedomOfAssembly_Plugin {
             wp_die( 'Event not found.' );
         }
         global $wpdb;
-        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT i.* FROM {$this->invitees_table} i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_sent = 0 AND NOT EXISTS (SELECT 1 FROM {$this->suppressions_table} s WHERE s.email_normalized = i.email_normalized AND s.active = 1) ORDER BY last_name ASC, first_name ASC", $event_id ) );
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT i.* FROM %i i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_sent = 0 AND NOT EXISTS (SELECT 1 FROM %i s WHERE s.email_normalized = i.email_normalized AND s.active = 1) ORDER BY last_name ASC, first_name ASC", $this->invitees_table, $event_id, $this->suppressions_table ) );
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="freedomofassembly-' . sanitize_file_name( $event->slug ?: 'event' ) . '-outlook-mail-merge.csv"' );
@@ -9122,7 +9133,7 @@ final class FreedomOfAssembly_Plugin {
         $this->require_attendee_access($event_id);
         global $wpdb;
         $event = $this->get_event( $event_id );
-        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d", $invitee_id, $event_id ) );
+        $invitee = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE id = %d AND event_id = %d", $this->invitees_table, $invitee_id, $event_id ) );
         $suppressed = $invitee && $this->is_globally_suppressed( $invitee->email );
         $sent = $event && $invitee && ! $suppressed ? $this->send_invitation_email( $event, $invitee ) : false;
         $message = $sent ? 'Invitation email handed to WordPress mail successfully.' : ( $suppressed ? 'Invitation blocked because this address is globally unsubscribed.' : 'Invitation could not be sent.' );
@@ -9147,7 +9158,7 @@ final class FreedomOfAssembly_Plugin {
         $event_id = absint( $_POST['event_id'] );
         $this->require_attendee_access($event_id);
         global $wpdb;
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} i SET i.invitation_queued = 1, i.invitation_attempts = 0, i.invitation_last_error = NULL, i.updated_at = %s WHERE i.event_id = %d AND i.active = 1 AND i.invitation_sent = 0 AND NOT EXISTS (SELECT 1 FROM {$this->suppressions_table} s WHERE s.email_normalized = i.email_normalized AND s.active = 1)", current_time( 'mysql' ), $event_id ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i i SET i.invitation_queued = 1, i.invitation_attempts = 0, i.invitation_last_error = NULL, i.updated_at = %s WHERE i.event_id = %d AND i.active = 1 AND i.invitation_sent = 0 AND NOT EXISTS (SELECT 1 FROM %i s WHERE s.email_normalized = i.email_normalized AND s.active = 1)", $this->invitees_table, current_time( 'mysql' ), $event_id, $this->suppressions_table ) );
         $wpdb->update( $this->events_table, array( 'invitation_queue_status' => 'running', 'invitation_queue_started_at' => current_time( 'mysql' ), 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $event_id ) );
         $this->clear_scheduled_queue_run( $event_id );
         $this->schedule_queue_run( $event_id, 5 );
@@ -9186,7 +9197,7 @@ final class FreedomOfAssembly_Plugin {
         $event_id = absint( $_POST['event_id'] );
         $this->require_attendee_access($event_id);
         global $wpdb;
-        $wpdb->query( $wpdb->prepare( "UPDATE {$this->invitees_table} SET invitation_queued = 0, updated_at = %s WHERE event_id = %d AND invitation_sent = 0", current_time( 'mysql' ), $event_id ) );
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET invitation_queued = 0, updated_at = %s WHERE event_id = %d AND invitation_sent = 0", $this->invitees_table, current_time( 'mysql' ), $event_id ) );
         $wpdb->update( $this->events_table, array( 'invitation_queue_status' => 'idle', 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $event_id ) );
         $this->clear_scheduled_queue_run( $event_id );
         wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-emails', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'Invitation queue cleared.' ) ) );
@@ -9236,18 +9247,18 @@ final class FreedomOfAssembly_Plugin {
         $daily_limit = max( 1, min( 2000, (int) $event->batch_daily_limit ) );
         $interval = max( 1, min( 1440, (int) $event->batch_interval_minutes ) );
         $since = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS );
-        $sent_last_24 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id = %d AND invitation_sent = 1 AND (invitation_sent_method <> 'outlook' OR invitation_sent_method IS NULL) AND invitation_sent_at >= %s", $event_id, $since ) );
+        $sent_last_24 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE event_id = %d AND invitation_sent = 1 AND (invitation_sent_method <> 'outlook' OR invitation_sent_method IS NULL) AND invitation_sent_at >= %s", $this->invitees_table, $event_id, $since ) );
         $allowance = max( 0, $daily_limit - $sent_last_24 );
 
         if ( 0 === $allowance ) {
             if ( ! $manual ) {
                 $this->schedule_queue_run( $event_id, HOUR_IN_SECONDS );
             }
-            return array( 'sent' => 0, 'failed' => 0, 'remaining' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_queued = 1 AND i.invitation_sent = 0 AND NOT EXISTS (SELECT 1 FROM {$this->suppressions_table} s WHERE s.email_normalized = i.email_normalized AND s.active = 1)", $event_id ) ) );
+            return array( 'sent' => 0, 'failed' => 0, 'remaining' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_queued = 1 AND i.invitation_sent = 0 AND NOT EXISTS (SELECT 1 FROM %i s WHERE s.email_normalized = i.email_normalized AND s.active = 1)", $this->invitees_table, $event_id, $this->suppressions_table ) ) );
         }
 
         $limit = min( $batch_size, $allowance );
-        $invitees = $wpdb->get_results( $wpdb->prepare( "SELECT i.* FROM {$this->invitees_table} i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_queued = 1 AND i.invitation_sent = 0 AND i.invitation_attempts < 3 AND NOT EXISTS (SELECT 1 FROM {$this->suppressions_table} s WHERE s.email_normalized = i.email_normalized AND s.active = 1) ORDER BY id ASC LIMIT %d", $event_id, $limit ) );
+        $invitees = $wpdb->get_results( $wpdb->prepare( "SELECT i.* FROM %i i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_queued = 1 AND i.invitation_sent = 0 AND i.invitation_attempts < 3 AND NOT EXISTS (SELECT 1 FROM %i s WHERE s.email_normalized = i.email_normalized AND s.active = 1) ORDER BY id ASC LIMIT %d", $this->invitees_table, $event_id, $this->suppressions_table, $limit ) );
         $sent = 0;
         $failed = 0;
 
@@ -9255,7 +9266,7 @@ final class FreedomOfAssembly_Plugin {
             $current = $this->get_event($event_id);
             if ('live' !== $this->alpha_mail_mode() || !$current || 'published' !== $current->status || 'running' !== $current->invitation_queue_status) break;
             // Honor a recent pause, cancellation, suppression, manual send or removal.
-            $invitee = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->invitees_table} WHERE id = %d AND event_id = %d AND active = 1 AND invitation_queued = 1 AND invitation_sent = 0 AND invitation_attempts < 3", $invitee->id,$event_id));
+            $invitee = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d AND event_id = %d AND active = 1 AND invitation_queued = 1 AND invitation_sent = 0 AND invitation_attempts < 3", $this->invitees_table, $invitee->id,$event_id));
             if (!$invitee || $this->is_globally_suppressed($invitee->email)) continue;
             $attempts = (int) $invitee->invitation_attempts + 1;
             $wpdb->update( $this->invitees_table, array( 'invitation_attempts' => $attempts, 'invitation_last_attempt_at' => current_time( 'mysql' ), 'updated_at' => current_time( 'mysql' ) ), array( 'id' => (int) $invitee->id ) );
@@ -9268,7 +9279,7 @@ final class FreedomOfAssembly_Plugin {
             }
         }
 
-        $remaining = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_queued = 1 AND i.invitation_sent = 0 AND i.invitation_attempts < 3 AND NOT EXISTS (SELECT 1 FROM {$this->suppressions_table} s WHERE s.email_normalized = i.email_normalized AND s.active = 1)", $event_id ) );
+        $remaining = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i i WHERE i.event_id = %d AND i.active = 1 AND i.invitation_queued = 1 AND i.invitation_sent = 0 AND i.invitation_attempts < 3 AND NOT EXISTS (SELECT 1 FROM %i s WHERE s.email_normalized = i.email_normalized AND s.active = 1)", $this->invitees_table, $event_id, $this->suppressions_table ) );
         $current = $this->get_event($event_id);
         if ('live' !== $this->alpha_mail_mode() || !$current || 'published' !== $current->status || 'running' !== $current->invitation_queue_status)
             return ['sent'=>$sent,'failed'=>$failed,'remaining'=>$remaining,'paused'=>true];
@@ -9279,7 +9290,7 @@ final class FreedomOfAssembly_Plugin {
                 $this->schedule_queue_run( $event_id, $interval * MINUTE_IN_SECONDS );
             }
         } else {
-            $failed_remaining = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id = %d AND active = 1 AND invitation_sent = 0 AND invitation_attempts >= 3", $event_id ) );
+            $failed_remaining = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE event_id = %d AND active = 1 AND invitation_sent = 0 AND invitation_attempts >= 3", $this->invitees_table, $event_id ) );
             $status = $failed_remaining > 0 ? 'completed_with_errors' : 'completed';
             $wpdb->update( $this->events_table, array( 'invitation_queue_status' => $status, 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $event_id, 'invitation_queue_status'=>'running' ) );
             $this->clear_scheduled_queue_run( $event_id );
@@ -9718,8 +9729,8 @@ final class FreedomOfAssembly_Plugin {
     private function output_invitee_csv_by_ids( $event_id, $ids, $suffix ) {
         global $wpdb; $ids = array_values( array_filter( array_map( 'absint', $ids ) ) ); if ( ! $ids ) { wp_die( 'No invitees selected.' ); }
         $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-        $params = array_merge( array( $event_id ), $ids );
-        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND active = 1 AND id IN ({$placeholders}) ORDER BY last_name ASC, first_name ASC", $params ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $params = array_merge( array( $this->invitees_table, $event_id ), $ids );
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND active = 1 AND id IN ({$placeholders}) ORDER BY last_name ASC, first_name ASC", $params ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $this->output_invitee_csv_rows( $event_id, $rows, $suffix );
     }
 
