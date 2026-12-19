@@ -90,7 +90,11 @@ trait FreedomOfAssembly_Workspace {
     echo '<details class="foa-switch-menu"><summary>Switch event</summary><div class="foa-switch-panel">';
     foreach($this->events_for_user() as $other){
       $args=array('event_id'=>(int)$other->id);
-      if($page==='freedomofassembly-event') $args['foa_tab']=in_array(($_GET['foa_tab']??''),array('details','design','registration'),true)?$_GET['foa_tab']:'details';
+      if($page==='freedomofassembly-event') {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab selection.
+        $tab=isset($_GET['foa_tab']) && is_string($_GET['foa_tab']) ? sanitize_key(wp_unslash($_GET['foa_tab'])) : '';
+        $args['foa_tab']=in_array($tab,array('details','design','registration'),true)?$tab:'details';
+      }
       echo '<a '.((int)$other->id===(int)$event?'aria-current="true"':'').' href="'.esc_url($this->admin_url_for($page,$args)).'">'.esc_html($other->title).' <small>'.esc_html($other->event_date.' · '.ucfirst($other->status)).'</small></a>';
     }
     echo '</div></details>';
@@ -100,7 +104,7 @@ trait FreedomOfAssembly_Workspace {
     if(current_user_can(self::CAPABILITY)) foreach($steps as $step=>$name){
       $guided=$this->foa_current_step();
       $url=isset($this->foa_workflow_steps()[$guided])?$this->foa_workflow_url($event,$step):$this->admin_url_for('freedomofassembly-event',array('event_id'=>$event,'foa_tab'=>$step));
-      $selected=$page==='freedomofassembly-event' && (($guided==='template'?'design':($_GET['foa_tab']??'details'))===$step);
+      $selected=$page==='freedomofassembly-event' && (($guided==='template'?'design':(isset($_GET['foa_tab']) && is_string($_GET['foa_tab']) ? sanitize_key(wp_unslash($_GET['foa_tab'])) : 'details'))===$step);
       echo '<a data-foa-context-tab="'.esc_attr($step).'" '.($selected?'aria-current="page"':'').' href="'.esc_url($url).'">'.esc_html($name).'</a>';
     }
     foreach(array('freedomofassembly-invitees'=>'Guests','foa-sponsors'=>'Sponsors','freedomofassembly-emails'=>'Emails','freedomofassembly-reminders'=>'Reminders','freedomofassembly-reports'=>'Reports','foa-review'=>'Review') as $slug=>$label){

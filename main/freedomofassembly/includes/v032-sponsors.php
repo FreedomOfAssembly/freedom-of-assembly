@@ -8,10 +8,10 @@ trait FreedomOfAssembly_Sponsors {
   $rows=array(); $submitted=isset($_POST['sponsor'])&&is_array($_POST['sponsor'])?wp_unslash($_POST['sponsor']):array();
   foreach($submitted as $key=>$r) {
    if(!is_array($r)||!empty($r['remove'])) continue; $name=sanitize_text_field($r['name']??''); if(!$name) continue;
-   $id=sanitize_key($key); if(!$id) continue; $img=absint($r['image']??0);
+   $id=sanitize_key($key); if(!$id) continue; $img=absint(isset($r['image']) && is_string($r['image']) ? $r['image']:0);
    $rows[$id]=array('name'=>$name,'tier'=>sanitize_text_field($r['tier']??''),'image'=>wp_attachment_is_image($img)?$img:0,'reverse'=>wp_attachment_is_image(absint($r['reverse']??0))?absint($r['reverse']):0,'url'=>esc_url_raw($r['url']??'',array('http','https')),'new'=>!empty($r['new']),'web'=>!empty($r['web']));
   }
-  $cfg=array('rows'=>$rows,'heading'=>sanitize_text_field(wp_unslash($_POST['heading']??''))?:'Our sponsors','dark'=>!empty($_POST['dark']),'layout'=>($_POST['layout']??'')==='carousel'?'carousel':'grid','mail'=>array(),'auto'=>!empty($_POST['carousel_auto']),'speed'=>max(2,min(30,absint($_POST['carousel_speed']??5))),'arrows'=>!empty($_POST['carousel_arrows']),'dots'=>!empty($_POST['carousel_dots']));
+  $cfg=array('rows'=>$rows,'heading'=>sanitize_text_field(wp_unslash($_POST['heading']??''))?:'Our sponsors','dark'=>!empty($_POST['dark']),'layout'=>(isset($_POST['layout']) && is_string($_POST['layout']) && sanitize_key(wp_unslash($_POST['layout']))==='carousel')?'carousel':'grid','mail'=>array(),'auto'=>!empty($_POST['carousel_auto']),'speed'=>max(2,min(30,absint($_POST['carousel_speed']??5))),'arrows'=>!empty($_POST['carousel_arrows']),'dots'=>!empty($_POST['carousel_dots']));
   foreach(array('default','invitation','confirmation','reminder','verification') as $type) {
    $m=(isset($_POST['mode'][$type])&&is_string($_POST['mode'][$type])?sanitize_key(wp_unslash($_POST['mode'][$type])):'inherit'); if(!in_array($m,array('inherit','logos','text','link','none'),true)) $m='none'; if($type==='default'&&$m==='inherit') $m='link';
    $cfg['mail'][$type]=array('mode'=>$m,'ids'=>array_values(array_intersect(array_keys($rows),array_map('sanitize_key',array_filter(isset($_POST['pick'][$type])&&is_array($_POST['pick'][$type])?wp_unslash($_POST['pick'][$type]):array(),'is_string')))));

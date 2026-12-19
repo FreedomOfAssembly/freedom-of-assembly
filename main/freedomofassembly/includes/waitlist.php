@@ -52,7 +52,7 @@ trait FOA_Waitlist {
     private function wl_settings($id){
         if(empty($_POST['wl_present']))return;
         $this->wl_refresh($id);
-        update_option('foa_wait_cfg_'.$id,['enabled'=>isset($_POST['wl_enable'])?1:0,'hours'=>max(1,min(168,(int)($_POST['wl_hours']??24)))],false);
+        update_option('foa_wait_cfg_'.$id,['enabled'=>isset($_POST['wl_enable'])?1:0,'hours'=>max(1,min(168,(int)(isset($_POST['wl_hours']) && is_scalar($_POST['wl_hours']) && is_numeric($_POST['wl_hours']) ? wp_unslash($_POST['wl_hours']) : 24)))],false);
         if(!empty($_POST['wl_remove']) || !empty($_POST['wl_retry'])){
             $rows=$this->wl_rows($id);
             if(!empty($_POST['wl_retry']))foreach($rows as $a=>$r)$rows[$a]['tries']=0;
@@ -78,14 +78,15 @@ trait FOA_Waitlist {
     public function wl_confirm(){
         nocache_headers();
         header('Referrer-Policy: no-referrer');
-        $proof=(string)($_GET['proof']??'');
+        $proof=isset($_GET['proof']) && is_string($_GET['proof']) ? sanitize_text_field(wp_unslash($_GET['proof'])) : '';
+        if(!preg_match('/^[a-f0-9]{64}$/D',$proof))wp_die('This link has expired or was already used. Return to the event to request a new link.');
         $key='foa_wl_'.hash('sha256',$proof);
         $data=get_transient($key);
         if(!$data)wp_die('This link has expired or was already used. Return to the event to request a new link.');
         [$id,$email,$op,$row]=$data;
         $e=$this->get_event($id);
         if(!$e)wp_die('Event unavailable.');
-        if($_SERVER['REQUEST_METHOD']!=='POST'){
+        if((isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : 'GET')!=='POST'){
             echo '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event waitlist</title><main style="max-width:32rem;margin:10vh auto;padding:20px;font:18px system-ui"><h1>'.esc_html($e->title).'</h1><p>Joining the waitlist does not confirm attendance.</p><form method="post"><button style="padding:14px;font:inherit">'.($op==='join'?'Join waitlist':'Leave waitlist').'</button></form></main>';
             exit;
         }

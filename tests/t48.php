@@ -108,6 +108,29 @@ $_POST=['foa_mode'=>'ticket','foa_transfer'=>'approval','foa_auto'=>1,'foa_note'
 update_option('foa_new_policy',invoke47('read_policy'));$_POST=[];
 check47(invoke47('new_policy','rsvp')['mode']==='ticket'&&invoke47('new_policy','interest')['mode']==='rsvp','ticket default and interest fallback');
 $_POST=['foa_mode'=>'none'];check47(invoke47('new_policy','rsvp')['mode']==='none','event override');
+$_POST=['foa_mode'=>['ticket'],'foa_transfer'=>['yes']];
+$malformed_policy=invoke47('read_policy');
+check47($malformed_policy['mode']==='rsvp' && $malformed_policy['transfer']==='no','malformed admission input rejected');
+check47(invoke47('new_policy','rsvp')['mode']==='ticket','malformed override preserves saved default');
+check47(invoke47('normalize_email','name @example.test')==='' && invoke47('normalize_email', ['bad'])==='','malformed email rejected without rewriting');
+$previous_db=$wpdb;
+$wpdb=new class {
+    public $args=[],$sql='';
+    function esc_like($s){return addcslashes($s,'_%\\');}
+    function prepare($sql,$args){
+        $this->sql=$sql;$this->args=$args;
+        preg_match_all('/%[idsf]/',$sql,$m);
+        if(count($m[0])!==count($args)) throw new Exception('Report SQL parameter mismatch');
+        return $sql;
+    }
+    function get_results($query){return [];}
+};
+invoke47('report_rows',1,'attending','A_100%','guest%','failed');
+check47(count($wpdb->args)===11 && $wpdb->args[0]==='wp_gatherflow_invitees' && $wpdb->args[1]===1 && $wpdb->args[2]==='attending','report search parameter count');
+check47($wpdb->args[3]==='%A\\_100\\%%' && $wpdb->args[4]==='%guest\\%%' && !str_contains($wpdb->sql,'guest%'),'report LIKE values separately bound');
+$wpdb=$previous_db;
+
+
 $_POST=[];$_GET=['page'=>'foa-onboarding'];
 foreach(invoke47('foa_onboarding_steps') as $step=>$title){
  $_GET['step']=$step;ob_start();$plugin->foa_onboarding_page();$html=ob_get_clean();

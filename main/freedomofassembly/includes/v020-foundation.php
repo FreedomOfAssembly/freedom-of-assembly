@@ -7,7 +7,8 @@ trait FreedomOfAssembly_Foundation {
     private function foa_palettes() { return $this->foundation_palettes() + get_option('gatherflow_custom_palettes',array()); }
     private function foundation_fields() { return array('primary','secondary','background','body','headline','button','button_text','link'); }
     private function foundation_color($value) {
-        $value=trim((string)$value);
+        if (!is_string($value)) return null;
+        $value=trim($value);
         if(preg_match('/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i',$value,$m) && max((int)$m[1],(int)$m[2],(int)$m[3])<=255) return sprintf('#%02x%02x%02x',$m[1],$m[2],$m[3]);
         return sanitize_hex_color($value);
     }
@@ -20,14 +21,14 @@ trait FreedomOfAssembly_Foundation {
             $b['social_web']=!empty($_POST['social_web']); $b['social_email']=!empty($_POST['social_email']);
             $b['reply_email']=sanitize_email(wp_unslash($_POST['reply_email']??''));
             foreach(array('logo','reverse_logo') as $f) { $v=absint($_POST[$f]??0); $b[$f]=wp_attachment_is_image($v)?$v:0; }
-            $base=$this->foundation_palettes()['corporate']; foreach(array_merge($this->foundation_fields(),array('dark','light_text')) as $i=>$f) { $b['colors'][$f]=$this->foundation_color(wp_unslash($_POST['colors'][$f]??'')) ?: ($base[$i]??($f==='dark'?'#193b60':'#ffffff')); }
+            $base=$this->foundation_palettes()['corporate']; foreach(array_merge($this->foundation_fields(),array('dark','light_text')) as $i=>$f) { $b['colors'][$f]=$this->foundation_color(sanitize_text_field(isset($_POST['colors'][$f]) && is_string($_POST['colors'][$f]) ? wp_unslash($_POST['colors'][$f]) : '')) ?: ($base[$i]??($f==='dark'?'#193b60':'#ffffff')); }
             $brands[$id]=$b; update_option('gatherflow_brands',$brands,false); return $id;
     }
     public function foundation_save() {
         if(!current_user_can('manage_options')) wp_die('Access denied',403);
         check_admin_referer('freedomofassembly_foundation');
         $op=(isset($_POST['operation']) && is_string($_POST['operation']) ? sanitize_key(wp_unslash($_POST['operation'])) : '');
-        if($op==='setup') { update_option('gatherflow_installation_type',in_array($_POST['installation']??'',array('dedicated','integrated'),true)?$_POST['installation']:'integrated',false); }
+        if($op==='setup') { update_option('gatherflow_installation_type',(isset($_POST['installation']) && is_string($_POST['installation']) && sanitize_key(wp_unslash($_POST['installation']))==='dedicated')?'dedicated':'integrated',false); }
         if($op==='brand') $id=$this->foa_save_brand_profile();
         if($op==='apply') {
             $event=$this->get_event(absint($_POST['event_id']??0)); if(!$event) wp_die('Invalid event');
@@ -35,7 +36,7 @@ trait FreedomOfAssembly_Foundation {
             $palette=(isset($_POST['palette']) && is_string($_POST['palette']) ? sanitize_key(wp_unslash($_POST['palette'])) : ''); $presets=$this->foa_palettes();
             $colors=$palette==='brand'?($b['colors']??array()):array_combine($this->foundation_fields(),$presets[$palette]??$presets['corporate']);
             if(!$colors) wp_die('Select a brand first.');
-            foreach($this->foundation_fields() as $f) { $v=wp_unslash($_POST['override'][$f]??''); if($v!=='') { $c=$this->foundation_color($v); if(!$c) wp_die('Invalid color: '.esc_html($f)); $colors[$f]=$c; } }
+            foreach($this->foundation_fields() as $f) { $v=sanitize_text_field(isset($_POST['override'][$f]) && is_string($_POST['override'][$f]) ? wp_unslash($_POST['override'][$f]) : ''); if($v!=='') { $c=$this->foundation_color($v); if(!$c) wp_die('Invalid color: '.esc_html($f)); $colors[$f]=$c; } }
             if(!empty($_POST['palette_name'])) { $name=sanitize_text_field(wp_unslash($_POST['palette_name'])); $custom=get_option('gatherflow_custom_palettes',array()); $key='custom_'.sanitize_key($name); if($key==='custom_' || isset($custom[$key])) wp_die('Choose a unique palette name.'); $custom[$key]=array_map(static function($f) use ($colors){return $colors[$f];},$this->foundation_fields()); update_option('gatherflow_custom_palettes',$custom,false); }
             $map=array('email_header_background_color'=>'primary','email_divider_color'=>'secondary','email_card_background_color'=>'background','email_body_text_color'=>'body','email_heading_color'=>'headline','email_button_background_color'=>'button','email_button_hover_color'=>'button','email_button_text_color'=>'button_text');
             $data=array(); foreach($map as $column=>$f) $data[$column]=$colors[$f];

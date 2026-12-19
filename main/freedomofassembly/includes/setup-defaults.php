@@ -43,7 +43,8 @@ trait FOA_Setup_Defaults {
         $key=(isset($_POST['place_id']) && is_string($_POST['place_id']) ? sanitize_key(wp_unslash($_POST['place_id'])) : '');
         $default=(isset($_POST['default_place']) && is_string($_POST['default_place']) ? sanitize_key(wp_unslash($_POST['default_place'])) : '');
         if($default!==''&&!isset($places[$default]))wp_die('Reload the library and choose a current venue.');
-        $input=wp_unslash((array)($_POST['place']??[]));
+        $input=isset($_POST['place']) && is_array($_POST['place']) ? wp_unslash($_POST['place']) : [];
+        $input=array_filter($input,'is_string');
         $name=sanitize_text_field($input['venue']??'');
         if($key!==''&&!isset($places[$key]))wp_die('This venue was removed. Reload the library.');
         if($operation==='remove'){
@@ -89,13 +90,16 @@ trait FOA_Setup_Defaults {
         return array_replace(['mode'=>'rsvp','transfer'=>'no','auto'=>1,'walk'=>0,'note'=>''],(array)get_option('foa_new_policy',[]),['staff'=>[]]);
     }
     private function read_policy(){
-        return ['mode'=>isset($this->ticket_labels()[$_POST['foa_mode']??''])?$_POST['foa_mode']:'rsvp',
-        'transfer'=>in_array($_POST['foa_transfer']??'',['no','yes','approval'],true)?$_POST['foa_transfer']:'no',
+        $mode=isset($_POST['foa_mode']) && is_string($_POST['foa_mode']) ? sanitize_key(wp_unslash($_POST['foa_mode'])) : '';
+        $transfer=isset($_POST['foa_transfer']) && is_string($_POST['foa_transfer']) ? sanitize_key(wp_unslash($_POST['foa_transfer'])) : '';
+        return ['mode'=>isset($this->ticket_labels()[$mode])?$mode:'rsvp',
+        'transfer'=>in_array($transfer,['no','yes','approval'],true)?$transfer:'no',
         'auto'=>isset($_POST['foa_auto']),'walk'=>isset($_POST['foa_walk']),'note'=>sanitize_textarea_field(wp_unslash($_POST['foa_note']??''))];
     }
     private function new_policy($purpose){
         $p=$this->initial_policy();
-        if(isset($this->ticket_labels()[$_POST['foa_mode']??'']))$p['mode']=$_POST['foa_mode'];
+        $mode=isset($_POST['foa_mode']) && is_string($_POST['foa_mode']) ? sanitize_key(wp_unslash($_POST['foa_mode'])) : '';
+        if(isset($this->ticket_labels()[$mode]))$p['mode']=$mode;
         if($purpose!=='rsvp'&&$p['mode']==='ticket')$p['mode']='rsvp';
         return $p;
     }

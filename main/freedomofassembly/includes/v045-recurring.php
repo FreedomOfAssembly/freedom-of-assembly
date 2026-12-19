@@ -177,7 +177,7 @@ trait FOA_Recurring {
             check_admin_referer('foa_recurrence_'.$root);
             try {
                 $action=sanitize_key(wp_unslash($_POST['foa_recurrence_action']));
-                $raw=wp_unslash((array)($_POST['rule']??array()));
+                $raw=isset($_POST['rule']) && is_array($_POST['rule']) ? wp_unslash($_POST['rule']) : array();
                 // Unchecked weekday checkboxes mean no weekdays, not a hidden default.
                 $raw['days']=$raw['days']??array();
                 $rule=FOA_Recurrence_Dates::rule($raw,$anchor);

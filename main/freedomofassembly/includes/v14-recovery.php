@@ -37,7 +37,8 @@ trait FreedomOfAssembly_V14_Recovery {
     }
 
     private function recovery_rate_limit( $kind, $limit ) {
-        $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown';
+        $ip = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        if(!filter_var($ip,FILTER_VALIDATE_IP))$ip='unknown';
         $key = 'freedomofassembly14_' . $kind . '_' . substr( hash_hmac( 'sha256', $ip, wp_salt( 'nonce' ) ), 0, 32 );
         $count = (int) get_transient( $key );
         if ( $count >= $limit ) { return false; }
@@ -47,7 +48,7 @@ trait FreedomOfAssembly_V14_Recovery {
 
     public function ajax_refresh_public_nonce() {
         $this->public_no_cache();
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! $this->recovery_rate_limit( 'refresh', 60 ) ) {
+        if ( 'POST' !== ( isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '' ) || ! $this->recovery_rate_limit( 'refresh', 60 ) ) {
             wp_send_json_error( array( 'message' => 'Please wait a few minutes and try again.' ), 429 );
         }
         // Public nonce only: this confers no invitee/session access.
@@ -56,7 +57,7 @@ trait FreedomOfAssembly_V14_Recovery {
 
     public function ajax_report_public_failure() {
         $this->public_no_cache();
-        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! $this->recovery_rate_limit( 'report', 10 ) ) {
+        if ( 'POST' !== ( isset($_SERVER['REQUEST_METHOD']) && is_string($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '' ) || ! $this->recovery_rate_limit( 'report', 10 ) ) {
             wp_send_json_error( array(), 429 );
         }
         $code = isset( $_POST['failure'] ) && is_string( $_POST['failure'] ) ? sanitize_key( wp_unslash( $_POST['failure'] ) ) : '';

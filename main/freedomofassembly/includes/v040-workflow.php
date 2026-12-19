@@ -218,11 +218,11 @@ trait FreedomOfAssembly_Workflow {
         if($op==='save'){
             if($step==='tickets')update_option('foa_new_policy',$this->read_policy(),false);
             if($step==='hub')$this->save_hub_display();
-            if($step==='installation') update_option('gatherflow_installation_type',($_POST['installation']??'')==='dedicated'?'dedicated':'integrated',false);
+            if($step==='installation') update_option('gatherflow_installation_type',(isset($_POST['installation']) && is_string($_POST['installation']) && sanitize_key(wp_unslash($_POST['installation']))==='dedicated')?'dedicated':'integrated',false);
             if($step==='brand') $state['brand']=$this->foa_save_brand_profile();
             if($step==='mail') $state['provider']=sanitize_text_field(wp_unslash($_POST['provider']??''));
             if($step==='exports'){ $state['export_target']=sanitize_text_field(wp_unslash($_POST['export_target']??'')); $state['retention']=sanitize_textarea_field(wp_unslash($_POST['retention']??'')); }
-            if($step==='hub') $this->foa_save_hub_defaults($_POST['layout']??'cards',$_POST['period']??'future');
+            if($step==='hub') $this->foa_save_hub_defaults(isset($_POST['layout']) && is_string($_POST['layout']) ? sanitize_key(wp_unslash($_POST['layout'])) : 'cards',isset($_POST['period']) && is_string($_POST['period']) ? sanitize_key(wp_unslash($_POST['period'])) : 'future');
             $state['done'][$step]=true;
             if($step==='finish') $state['complete']=true;
         }
