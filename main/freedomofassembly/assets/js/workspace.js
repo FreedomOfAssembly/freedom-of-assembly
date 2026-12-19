@@ -90,8 +90,30 @@ function init(){
 function initDashboard(){
  const root=document.getElementById('foa-dashboard');if(!root)return;
  const grid=root.querySelector('#foa-event-grid'),cards=[...grid.querySelectorAll('.foa-event-tile')],tools=root.querySelector('.foa-dashboard-filters'),search=root.querySelector('#foa-event-search'),sort=root.querySelector('#foa-event-sort');
- const filterButtons=[...root.querySelectorAll('[data-foa-filter]')],viewButtons=[...root.querySelectorAll('[data-foa-view]')],result=root.querySelector('#foa-event-result'),empty=root.querySelector('#foa-empty-events');
+ const filterTabs=root.querySelector('.foa-event-filter-tabs'),viewButtons=[...root.querySelectorAll('[data-foa-view]')],result=root.querySelector('#foa-event-result'),empty=root.querySelector('#foa-empty-events');
  const key='foa-dashboard-view:'+location.pathname+':'+root.dataset.user;
+ // The PHP dashboard already renders the authoritative counts and registration
+ // badges. Enhance those existing summaries without changing server-side queries.
+ const fullTab=document.createElement('button');fullTab.type='button';fullTab.dataset.foaFilter='full';fullTab.textContent='At capacity';fullTab.setAttribute('aria-pressed','false');
+ const draftTab=filterTabs.querySelector('[data-foa-filter="draft"]');if(draftTab)draftTab.after(fullTab);else filterTabs.append(fullTab);
+ const filterButtons=[...filterTabs.querySelectorAll('[data-foa-filter]')],shortcuts=[];
+ const definitions={
+   'Upcoming published events':['upcoming','View upcoming events'],
+   'Draft events':['draft','View draft events'],
+   'Upcoming events at capacity':['full','View full events']
+ };
+ const heading=root.querySelector('#foa-your-events');
+ root.querySelectorAll('.foa-dashboard-stats .foa-dashboard-stat').forEach(stat=>{
+   const title=stat.querySelector('span'),count=stat.querySelector('strong');
+   const definition=title&&Object.prototype.hasOwnProperty.call(definitions,title.textContent.trim())?definitions[title.textContent.trim()]:null;
+   if(!definition||!count)return;
+   const [filter,label]=definition,button=document.createElement('button');
+   button.type='button';button.className=stat.className+' foa-dashboard-shortcut';button.dataset.foaShortcut=filter;
+   button.setAttribute('aria-controls',grid.id);button.setAttribute('aria-pressed','false');
+   const action=document.createElement('span');action.className='foa-shortcut-action';
+   action.textContent=filter==='full'&&count.textContent.trim()==='Unavailable'?'View known full events →':label+' →';
+   button.append(...stat.childNodes,action);stat.replaceWith(button);shortcuts.push(button);
+ });
  let view='cards',category='all';
  try{if(localStorage.getItem(key)==='list')view='list';}catch(e){}
  function applyView(value){view=value;grid.classList.toggle('is-list',view==='list');viewButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.foaView===view)));try{localStorage.setItem(key,view);}catch(e){}}
@@ -103,13 +125,18 @@ function initDashboard(){
       if(sort.value==='status')return a.dataset.status.localeCompare(b.dataset.status)||date||name;
       return (sort.value==='date-desc'?-date:date)||name;
    });
-   sorted.forEach(card=>{const show=(category==='all'||card.dataset.category===category)&&card.dataset.search.toLocaleLowerCase().includes(term);card.hidden=!show;if(show)count++;grid.append(card);});
+   sorted.forEach(card=>{const matches=category==='all'||(category==='full'?card.dataset.category==='upcoming'&&!!card.querySelector('.foa-status-full'):card.dataset.category===category);const show=matches&&card.dataset.search.toLocaleLowerCase().includes(term);card.hidden=!show;if(show)count++;grid.append(card);});
    filterButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.foaFilter===category)));
+   shortcuts.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.foaShortcut===category)));
    empty.hidden=count!==0;result.textContent=count+' of '+cards.length+' events';
  }
  tools.hidden=false;applyView(view);
  search.addEventListener('input',refresh);sort.addEventListener('change',refresh);
  filterButtons.forEach(b=>b.addEventListener('click',()=>{category=b.dataset.foaFilter;refresh();}));
+ shortcuts.forEach(b=>b.addEventListener('click',()=>{
+   category=b.dataset.foaShortcut;search.value='';refresh();
+   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
+ }));
  viewButtons.forEach(b=>b.addEventListener('click',()=>applyView(b.dataset.foaView)));
  refresh();
  function revealAnchor(){const id=location.hash.slice(1);if(!['freedomofassembly-add-event','freedomofassembly-duplicate-event'].includes(id))return;const target=document.getElementById(id);if(target){target.open=true;requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));}}
