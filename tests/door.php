@@ -18,6 +18,7 @@ function wp_safe_redirect($url){throw new Exception('Redirect');}
 function admin_url($url){return $url;}
 function add_query_arg($args,$url){return $url.'?'.http_build_query($args);}
 function sanitize_key($k){return $k;}
+function wp_unslash($s){return is_string($s)?stripslashes($s):$s;}
 function sanitize_text_field($k){return $k;}
 function check_admin_referer($k){if($k!=='door_1')throw new Exception('Nonce');}
 function current_time($fmt){return '2026-12-18 14:10:00';}

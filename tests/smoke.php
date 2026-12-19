@@ -5,7 +5,16 @@ error_reporting(E_ALL);
 set_error_handler(function($severity,$message,$file,$line){throw new ErrorException($message,0,$severity,$file,$line);});
 class MockDB {
  public $prefix='wp_',$last_error='';
- function prepare($query,...$args){return $query;}
+ function prepare($query,...$args){
+  if(count($args)===1&&is_array($args[0]))$args=$args[0];
+  $index=0;
+  return preg_replace_callback('/%%|%[idsf]/',function($m)use(&$index,$args){
+   if($m[0]==='%%')return $m[0];
+   $value=$args[$index++]??null;
+   // The stub does not execute SQL. Resolve only table identifiers so the existing fixture routing works.
+   return $m[0]==='%i'?(string)$value:$m[0];
+  },$query);
+ }
  function get_var($query){return str_contains($query,'SELECT COUNT(*) FROM wp_gatherflow_events WHERE slug')?0:1;}
  function get_row($query){global $published;if(str_contains($query,'COUNT(*) AS total'))return (object)['total'=>7,'sent'=>0,'queued'=>0,'unsent'=>7,'failed'=>0];return $published;}
  function get_results($query){global $published,$draft;if(str_contains($query,'SELECT * FROM wp_gatherflow_events'))return [$published,$draft];if(str_contains($query,'SELECT * FROM wp_gatherflow_invitees'))return [(object)['updated_first_name'=>'','first_name'=>'Synthetic','updated_last_name'=>'','last_name'=>'Guest','updated_organization'=>'','organization'=>'Test company','invited_by'=>'[]','data_change_flag'=>0,'multiple_host_flag'=>0,'conflict_flag'=>0,'email'=>'test@example.test','response_at'=>'','rsvp_status'=>'attending','invitation_attempts'=>0]];return [(object)['event_id'=>1,'rsvp_status'=>'attending','total'=>5],(object)['event_id'=>1,'rsvp_status'=>'no_response','total'=>2]];}

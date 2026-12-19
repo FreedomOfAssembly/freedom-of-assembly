@@ -88,7 +88,7 @@ trait FOA_Recurring {
     }
     private function foa_series_dates($source,array $rule,array $series) {
         $anchor=$series['anchor']??$source->event_date;
-        if ($anchor!==$source->event_date) throw new InvalidArgumentException('The original event date has changed. Restore its original date ('.$anchor.') before generating more occurrences, or create a new series.');
+        if ($anchor!==$source->event_date) throw new InvalidArgumentException('The original event date has changed. Restore its original date ('.esc_html($anchor).') before generating more occurrences, or create a new series.');
         $tz=new DateTimeZone($source->timezone?:'UTC');
         $today=(new DateTimeImmutable('now',$tz))->format('Y-m-d');
         $base=max($today,$anchor);
@@ -115,7 +115,7 @@ trait FOA_Recurring {
         if (!$data['registration_close']) $data['registration_close']=$date.' '.$source->end_time;
         // Explicitly dated custom text may be stale; use each occurrence's date.
         $data['date_display_mode']='exact'; $data['custom_date_text']='';
-        if (false===$wpdb->insert($this->events_table,$data)) throw new RuntimeException('Could not create occurrence for '.$date.'.');
+        if (false===$wpdb->insert($this->events_table,$data)) throw new RuntimeException('Could not create occurrence for '.esc_html($date).'.');
         return (int)$wpdb->insert_id;
     }
     private function foa_series_preview_token($source,array $rule,array $series) {
@@ -202,7 +202,7 @@ trait FOA_Recurring {
         foreach (array('daily'=>'Daily','weekly'=>'Weekly','monthly'=>'Monthly','yearly'=>'Annually') as $k=>$label) echo '<option value="'.esc_attr($k).'" '.selected($rule['frequency'],$k,false).'>'.esc_html($label).'</option>';
         echo '</select></label></p><p><label>Every <input type="number" name="rule[interval]" min="1" max="52" value="'.esc_attr($rule['interval']).'"></label><small>For example, 2 = every other week when Weekly is selected.</small></p>';
         echo '<fieldset><legend>Weekly: repeat on</legend>';
-        foreach (array(1=>'Mon',2=>'Tue',3=>'Wed',4=>'Thu',5=>'Fri',6=>'Sat',7=>'Sun') as $n=>$label) echo '<label style="display:inline-block;margin-right:12px"><input type="checkbox" name="rule[days][]" value="'.$n.'" '.checked(in_array($n,$rule['days'],true),true,false).'>'.esc_html($label).'</label>';
+        foreach (array(1=>'Mon',2=>'Tue',3=>'Wed',4=>'Thu',5=>'Fri',6=>'Sat',7=>'Sun') as $n=>$label) echo '<label style="display:inline-block;margin-right:12px"><input type="checkbox" name="rule[days][]" value="'.(int)$n.'" '.checked(in_array($n,$rule['days'],true),true,false).'>'.esc_html($label).'</label>';
         echo '</fieldset><p><label>Monthly / annual date pattern<select name="rule[pattern]">';
         $ordinal=intdiv((int)$a->format('j')-1,7)+1;
         foreach (array('fixed'=>'Same calendar day ('.$a->format('j').')','ordinal'=>'Same weekday and ordinal ('.$ordinal.' · '.$a->format('l').')','last'=>'Last '.$a->format('l').' of the month') as $k=>$label) echo '<option value="'.esc_attr($k).'" '.selected($rule['pattern'],$k,false).'>'.esc_html($label).'</option>';

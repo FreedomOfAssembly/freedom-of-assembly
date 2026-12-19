@@ -43,7 +43,7 @@ trait FOA_Snapshot {
         $this->audit48('Download · '.$task,$id);
         nocache_headers();header('Content-Type: application/json');
         header('Content-Disposition: attachment; filename="freedomofassembly-'.$task.'-'.$id.'.json"');
-        echo $json;exit;
+        wp_send_json($file);
     }
     private function import48($raw){
         global $wpdb;

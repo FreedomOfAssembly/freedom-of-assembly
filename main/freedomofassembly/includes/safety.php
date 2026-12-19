@@ -115,7 +115,7 @@ trait FOA_Safety {
         if(!current_user_can('manage_options'))wp_die('Site administrators only.');
         $id=absint($_POST['event_id']??0);
         check_admin_referer('foa_safety_'.$id);
-        $task=sanitize_key($_POST['task']??'');
+        $task=(isset($_POST['task']) && is_string($_POST['task']) ? sanitize_key(wp_unslash($_POST['task'])) : '');
         $e=$id?$this->get_event($id):null;
         if($task==='access'){
             update_option('foa_coord_export',isset($_POST['coordinator'])?1:0,false);

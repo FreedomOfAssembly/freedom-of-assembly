@@ -17,7 +17,7 @@ trait FOA_Setup_Defaults {
     }
     private function venue_editor(){
         $places=$this->library_places();
-        $edit=sanitize_key($_GET['edit_place']??'');
+        $edit=(isset($_GET['edit_place']) && is_string($_GET['edit_place']) ? sanitize_key(wp_unslash($_GET['edit_place'])) : '');
         $v=$places[$edit]??[];
         $url=$this->foa_onboarding_url('venues');
         echo '<h2>Venue library</h2><p>Save shared locations for event organizers. Each event keeps its own copy. Changes here leave existing events intact.</p>';
@@ -32,7 +32,7 @@ trait FOA_Setup_Defaults {
         }
         echo '<fieldset id="foa-place-fields"><legend>'.($v?'Edit venue':'Add a venue').'</legend><input type="hidden" name="place_id" value="'.esc_attr($v?$edit:'').'"><div class="foa-fields">';
         foreach(['venue'=>'Venue name','address'=>'Street address, city and country','maps_url'=>'Google Maps link (optional)','maps_embed_url'=>'Google Maps embed URL (optional)'] as $field=>$title){
-            echo '<label>'.$title.'<input maxlength="'.($field==='venue'?255:2000).'" type="'.(str_starts_with($field,'maps')?'url':'text').'" name="place['.$field.']" value="'.esc_attr($v[$field]??'').'"></label>';
+            echo '<label>'.esc_html($title).'<input maxlength="'.($field==='venue'?255:2000).'" type="'.(str_starts_with($field,'maps')?'url':'text').'" name="place['.esc_attr($field).']" value="'.esc_attr($v[$field]??'').'"></label>';
         }
         echo '</div><p>Leave both links blank to generate a map from the name and address. For an embed, paste the Google Maps URL only.</p><p><label><input type="checkbox" name="make_default" value="1"> Make this venue the default</label></p><button class="button" name="operation" value="place">Save venue &amp; stay here</button>';
         if($v)echo ' <a class="button" href="'.esc_url($url).'">Cancel edit</a> <button type="submit" class="button-link-delete" name="operation" value="remove" formnovalidate>Remove from library</button>';
@@ -40,8 +40,8 @@ trait FOA_Setup_Defaults {
     }
     private function store_place($operation){
         $places=$this->library_places();
-        $key=sanitize_key($_POST['place_id']??'');
-        $default=sanitize_key($_POST['default_place']??'');
+        $key=(isset($_POST['place_id']) && is_string($_POST['place_id']) ? sanitize_key(wp_unslash($_POST['place_id'])) : '');
+        $default=(isset($_POST['default_place']) && is_string($_POST['default_place']) ? sanitize_key(wp_unslash($_POST['default_place'])) : '');
         if($default!==''&&!isset($places[$default]))wp_die('Reload the library and choose a current venue.');
         $input=wp_unslash((array)($_POST['place']??[]));
         $name=sanitize_text_field($input['venue']??'');
@@ -76,11 +76,11 @@ trait FOA_Setup_Defaults {
     }
     private function admission_fields($p,$full=true){
         echo '<div class="foa-policy"><label>Admission <select name="foa_mode">';
-        foreach($this->ticket_labels() as $key=>$label)echo '<option value="'.$key.'" '.selected($p['mode'],$key,false).'>'.$label.'</option>';
+        foreach($this->ticket_labels() as $key=>$label)echo '<option value="'.esc_attr($key).'" '.selected($p['mode'],$key,false).'>'.esc_html($label).'</option>';
         echo '</select></label>';
         if($full){
             echo '<div class="foa-ticket-options"><label>Transfers <select name="foa_transfer">';
-            foreach(['no'=>'Non-transferable','approval'=>'Organizer approval','yes'=>'Allow transfers'] as $key=>$label)echo '<option value="'.$key.'" '.selected($p['transfer'],$key,false).'>'.$label.'</option>';
+            foreach(['no'=>'Non-transferable','approval'=>'Organizer approval','yes'=>'Allow transfers'] as $key=>$label)echo '<option value="'.esc_attr($key).'" '.selected($p['transfer'],$key,false).'>'.esc_html($label).'</option>';
             echo '</select></label><label><input type="checkbox" name="foa_auto" '.checked($p['auto'],true,false).'> Include a ticket link in confirmation emails</label><label>Admission instructions<textarea name="foa_note" maxlength="400">'.esc_textarea($p['note']).'</textarea></label></div><label><input type="checkbox" name="foa_walk" '.checked($p['walk'],true,false).'> Allow managers to add walk-ins</label>';
         }
         echo '<p class="description">Tickets require Attendance RSVP. Interest and contact forms keep their response purpose. No registration hides the public form.</p></div>';

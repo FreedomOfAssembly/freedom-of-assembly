@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Freedom of Assembly
  * Description: Free event invitations, RSVP management, registration, complimentary tickets and attendance.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Plugin URI: https://freedom-of-assembly.com/
  * Author: Freedom of Assembly
  * Author URI: https://freedom-of-assembly.com/
@@ -59,7 +59,7 @@ final class FreedomOfAssembly_Plugin {
     use FreedomOfAssembly_Foundation;
     use FreedomOfAssembly_V14_Recovery;
     use FreedomOfAssembly_V143_Invitee_Edit;
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
     const DB_VERSION = '1.3.13'; // No schema changes in 1.4.
     const DIAGNOSTICS_OPTION = 'gatherflow_public_diagnostics_v14';
     const FROM_NAME = 'Freedom of Assembly';
@@ -901,15 +901,15 @@ final class FreedomOfAssembly_Plugin {
         global $wpdb;
         $event_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->events_table}", 0 );
         $event_columns = is_array( $event_columns ) ? $event_columns : array();
-        $needed_events = array(
-            'registration_not_open_message' => "ALTER TABLE {$this->events_table} ADD registration_not_open_message text NULL AFTER registration_close",
-            'registration_closed_message'   => "ALTER TABLE {$this->events_table} ADD registration_closed_message text NULL AFTER registration_not_open_message",
-            'confirmation_instructions'     => "ALTER TABLE {$this->events_table} ADD confirmation_instructions longtext NULL AFTER confirmation_body",
-        );
-        foreach ( $needed_events as $column => $sql ) {
-            if ( ! in_array( $column, $event_columns, true ) ) {
-                $wpdb->query( $sql );
-            }
+        // Fixed schema declarations; every table identifier is passed through %i.
+        if ( ! in_array( 'registration_not_open_message', $event_columns, true ) ) {
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD registration_not_open_message text NULL AFTER registration_close", $this->events_table ) );
+        }
+        if ( ! in_array( 'registration_closed_message', $event_columns, true ) ) {
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD registration_closed_message text NULL AFTER registration_not_open_message", $this->events_table ) );
+        }
+        if ( ! in_array( 'confirmation_instructions', $event_columns, true ) ) {
+            $wpdb->query( $wpdb->prepare( "ALTER TABLE %i ADD confirmation_instructions longtext NULL AFTER confirmation_body", $this->events_table ) );
         }
 
         $invitee_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$this->invitees_table}", 0 );
@@ -1986,8 +1986,8 @@ final class FreedomOfAssembly_Plugin {
         if ( false === strpos( $hook, 'freedomofassembly' ) && ! in_array( sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ), array( 'foa-safety', 'foa-sponsors', 'foa-hub', 'foa-starter', 'foa-onboarding', 'foa-review', 'foa-recurring' ), true ) ) {
             return;
         }
-        if ('foa-hub'===sanitize_key($_GET['page']??'')) wp_enqueue_style('foa-hub',plugins_url('assets/css/hub.css',__FILE__),array(),self::VERSION);
-        if ('foa-hub'===sanitize_key($_GET['page']??'')) wp_enqueue_script('foa-hub-display',plugins_url('assets/js/hub.js',__FILE__),[],self::VERSION,true);
+        if ('foa-hub'===(isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '')) wp_enqueue_style('foa-hub',plugins_url('assets/css/hub.css',__FILE__),array(),self::VERSION);
+        if ('foa-hub'===(isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '')) wp_enqueue_script('foa-hub-display',plugins_url('assets/js/hub.js',__FILE__),[],self::VERSION,true);
         // Invitees has no media controls; avoid loading the WordPress media library UI there.
         if ( 'freedomofassembly-invitees' !== sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ) ) { wp_enqueue_media(); }
         wp_enqueue_style( 'freedomofassembly-admin', plugins_url( 'assets/css/admin.css', __FILE__ ), array(), self::VERSION );
@@ -1999,7 +1999,7 @@ final class FreedomOfAssembly_Plugin {
             wp_localize_script('foa-workspace','FOAStarter',array('assets'=>$assets,'url'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('foa_pick_starter')));
         }
         if ( in_array(sanitize_key(wp_unslash($_GET['page']??'')),array('foa-sponsors','freedomofassembly-event','freedomofassembly-emails','foa-onboarding'),true) ) wp_enqueue_script('foa-sponsors',plugins_url('assets/js/sponsors.js',__FILE__),array('jquery','jquery-ui-sortable','media-editor'),self::VERSION,true);
-        if ('freedomofassembly-foundation' === sanitize_key($_GET['page']??'')) { wp_enqueue_style('wp-color-picker'); wp_enqueue_script('foa-brand',plugins_url('assets/js/brand.js',__FILE__),array('jquery','wp-color-picker'),self::VERSION,true); }
+        if ('freedomofassembly-foundation' === (isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '')) { wp_enqueue_style('wp-color-picker'); wp_enqueue_script('foa-brand',plugins_url('assets/js/brand.js',__FILE__),array('jquery','wp-color-picker'),self::VERSION,true); }
         wp_enqueue_script( 'freedomofassembly-admin', plugins_url( 'assets/js/admin.js', __FILE__ ), array( 'jquery', 'jquery-ui-sortable' ), self::VERSION, true );
         wp_localize_script( 'freedomofassembly-admin', 'FreedomOfAssemblyEventsReminders', array( 'ajaxUrl' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'freedomofassembly_send_reminder' ) ) );
     }
@@ -3181,7 +3181,7 @@ final class FreedomOfAssembly_Plugin {
         $event_id = absint( $_POST['event_id'] ?? 0 );
         $event = $this->get_event( $event_id );
         if ( ! $event || !$this->user_can_access_event(wp_get_current_user(),$event_id) ) { wp_send_json_error( array( 'message' => 'Event not found.' ), 404 ); }
-        $state = sanitize_key( $_POST['preview_state'] ?? 'lookup' );
+        $state = (isset($_POST['preview_state']) && is_string($_POST['preview_state']) ? sanitize_key(wp_unslash($_POST['preview_state'])) : 'lookup');
         if ( ! in_array( $state, array( 'lookup', 'form', 'confirmation', 'decline', 'not_open', 'closed' ), true ) ) { $state = 'lookup'; }
         $token = isset( $_POST['preview_token'] ) ? sanitize_key( wp_unslash( $_POST['preview_token'] ) ) : '';
         if ( ! $token ) { $token = wp_generate_password( 20, false, false ); }
@@ -3400,7 +3400,7 @@ final class FreedomOfAssembly_Plugin {
                                 <input type="hidden" name="rsvp_status" value="attending">
                                 <?php endif; ?>
                                 <button class="freedomofassembly-button freedomofassembly-button-primary" type="submit"><?php echo esc_html( $event->response_submit_label ?? 'Submit RSVP' ); ?></button>
-                                <?php if($this->safety_policy($event->id)['ack']): ?><label><input type="checkbox" name="foa_acknowledge" value="1" required> I acknowledge the organizer’s <?php echo $this->legal_link_html('privacy',false,true); ?>.</label><?php endif; ?>
+                                <?php if($this->safety_policy($event->id)['ack']): ?><label><input type="checkbox" name="foa_acknowledge" value="1" required> I acknowledge the organizer’s <?php echo wp_kses_post($this->legal_link_html('privacy',false,true)); ?>.</label><?php endif; ?>
                                 <?php $privacy_acknowledgment = $this->privacy_acknowledgment_html( $event ); if ( '' !== $privacy_acknowledgment ) : ?><p class="freedomofassembly-privacy-acknowledgment"><?php echo $privacy_acknowledgment; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p><?php endif; ?>
                                 <button class="freedomofassembly-link-button freedomofassembly-start-over" type="button">Use a different email address</button>
                                 <p class="freedomofassembly-form-message" role="status" aria-live="polite"></p>
@@ -3463,7 +3463,11 @@ final class FreedomOfAssembly_Plugin {
                 </section>
             <?php endif; ?>
 
-            <?php echo $this->foa_sponsor_render($event); echo $this->foa_social_links($event); ?>
+            <?php
+            // The renderers escape every dynamic URL, attribute and text value before assembling markup.
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Preserve carousel data attributes and organizer links.
+            echo $this->foa_sponsor_render($event), $this->foa_social_links($event);
+            ?>
         </main>
         <?php if ( $is_event_preview ) : ?>
         <script>document.addEventListener("DOMContentLoaded",function(){document.documentElement.classList.add("freedomofassembly-preview-document");document.querySelectorAll(".freedomofassembly-event-is-preview form,.freedomofassembly-event-is-preview button,.freedomofassembly-event-is-preview a").forEach(function(el){el.addEventListener("click",function(e){e.preventDefault();});el.addEventListener("submit",function(e){e.preventDefault();});if(["INPUT","SELECT","TEXTAREA","BUTTON"].indexOf(el.tagName)!==-1){el.setAttribute("disabled","disabled");}});});</script>
@@ -3509,16 +3513,15 @@ final class FreedomOfAssembly_Plugin {
             $label = sanitize_text_field( $field['label'] ?? $key );
             $required = ! empty( $field['required'] );
             $attending_only = ! empty( $field['attending_only'] );
-            $attrs = $required ? ' required' : '';
-            $wrap = 'freedomofassembly-custom-field freedomofassembly-field-' . esc_attr( $type ) . ( $attending_only ? ' freedomofassembly-attending-only' : '' );
-            echo '<div class="' . $wrap . '" data-field-key="' . esc_attr( $key ) . '"' . ( $attending_only ? ' hidden' : '' ) . '><label>' . esc_html( $label ) . ( $required ? ' <span aria-hidden="true">*</span>' : '' );
+            $wrap = 'freedomofassembly-custom-field freedomofassembly-field-' . $type . ( $attending_only ? ' freedomofassembly-attending-only' : '' );
+            echo '<div class="' . esc_attr($wrap) . '" data-field-key="' . esc_attr( $key ) . '"' . ( $attending_only ? ' hidden' : '' ) . '><label>' . esc_html( $label ) . ( $required ? ' <span aria-hidden="true">*</span>' : '' );
             $name='additional['.$key.']';
             if ( 'textarea' === $type ) {
-                echo '<textarea name="' . esc_attr($name) . '" rows="3"' . $attrs . '></textarea>';
+                echo '<textarea name="' . esc_attr($name) . '" rows="3"' . ( $required ? ' required' : '' ) . '></textarea>';
             } elseif ( in_array( $type, array('select','radio','checkboxes'), true ) ) {
                 $options = isset($field['options']) && is_array($field['options']) ? $field['options'] : array();
                 if ( 'select' === $type ) {
-                    echo '<select name="'.esc_attr($name).'"'.$attrs.'><option value="">Please select</option>';
+                    echo '<select name="'.esc_attr($name).'"'.($required?' required':'').'><option value="">Please select</option>';
                     foreach($options as $o){ echo '<option value="'.esc_attr($o).'">'.esc_html($o).'</option>'; }
                     echo '</select>';
                 } else {
@@ -3532,11 +3535,11 @@ final class FreedomOfAssembly_Plugin {
                 foreach(array('Ireland','United Kingdom','United States','Canada','Australia','France','Germany','Netherlands','Spain','Italy','Other') as $country){ echo '<option value="'.esc_attr($country).'">'.esc_html($country).'</option>'; }
                 echo '</select></label>';
                 $parts=array('line1'=>'Address line 1','line2'=>'Address line 2','city'=>'City / locality','region'=>'State / province / county / region','postal'=>'Postal / ZIP code');
-                foreach($parts as $pk=>$pl){ $class='region'===$pk?' class="freedomofassembly-address-region-label"':('postal'===$pk?' class="freedomofassembly-address-postal-label"':''); echo '<label'.$class.'>'.esc_html($pl).'<input name="'.esc_attr($name.'['.$pk.']').'" type="text"'.(($required&&in_array($pk,array('line1','city','postal'),true))?' required':'').'></label>'; }
+                foreach($parts as $pk=>$pl){ echo '<label'.('region'===$pk?' class="freedomofassembly-address-region-label"':('postal'===$pk?' class="freedomofassembly-address-postal-label"':'')).'>'.esc_html($pl).'<input name="'.esc_attr($name.'['.$pk.']').'" type="text"'.(($required&&in_array($pk,array('line1','city','postal'),true))?' required':'').'></label>'; }
                 echo '</div>';
             } else {
                 $html_type = in_array($type,array('email','secondary_email','tel','number','date','time'),true) ? ('secondary_email' === $type ? 'email' : $type) : 'text';
-                echo '<input name="'.esc_attr($name).'" type="'.esc_attr($html_type).'"'.$attrs.'>';
+                echo '<input name="'.esc_attr($name).'" type="'.esc_attr($html_type).'"'.($required?' required':'').'>';
                 if ( in_array( $type, array( 'email', 'secondary_email' ), true ) ) { echo '<small class="freedomofassembly-business-email-guidance">' . esc_html( get_option( 'gatherflow_alpha_guidance', '' ) ) . '</small>'; }
             }
             if ( ! in_array($type,array('radio','checkboxes','address'),true) ) { echo '</label>'; }
@@ -4730,7 +4733,7 @@ final class FreedomOfAssembly_Plugin {
             }
             return;
         }
-        if($event_id && $this->foa_event_context_page(sanitize_key($_GET['page']??'')) && $this->user_can_access_event(wp_get_current_user(),$event_id)) return;
+        if($event_id && $this->foa_event_context_page((isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '')) && $this->user_can_access_event(wp_get_current_user(),$event_id)) return;
         echo '<form method="get" class="freedomofassembly-event-selector foa-event-switcher"><input type="hidden" name="page" value="' . esc_attr( isset( $_GET['page'] ) ? sanitize_key( $_GET['page'] ) : 'freedomofassembly' ) . '"><label for="freedomofassembly-event-select">Current event</label><select id="freedomofassembly-event-select" name="event_id" onchange="this.form.submit()">';
         foreach ( $events as $event ) {
             $suffix = 'archived' === $event->status ? ' — Archived' : ( 'published' === $event->status ? ' — Published' : ' — Draft' );
@@ -4878,7 +4881,7 @@ final class FreedomOfAssembly_Plugin {
                     $confirmed=is_array($c)?$c['attending']:0;
                     ?>
                     <article class="foa-event-tile<?php echo $current?' is-current':''; ?>" data-category="<?php echo esc_attr($category); ?>" data-title="<?php echo esc_attr($e->title); ?>" data-search="<?php echo esc_attr($e->title.' '.$e->venue.' '.$e->event_date); ?>" data-date="<?php echo esc_attr($e->event_date.' '.$e->start_time); ?>" data-status="<?php echo esc_attr($e->status); ?>">
-                        <a class="foa-event-thumb" href="<?php echo esc_url($url); ?>" aria-label="<?php echo esc_attr('Manage '.$e->title); ?>"><?php if($image): echo $image; else: ?><span class="dashicons dashicons-calendar-alt" aria-hidden="true"></span><?php endif; ?></a>
+                        <a class="foa-event-thumb" href="<?php echo esc_url($url); ?>" aria-label="<?php echo esc_attr('Manage '.$e->title); ?>"><?php if($image): echo wp_kses_post($image); else: ?><span class="dashicons dashicons-calendar-alt" aria-hidden="true"></span><?php endif; ?></a>
                         <div class="foa-event-body">
                             <div class="foa-event-badges"><span class="foa-status foa-status-<?php echo esc_attr($e->status); ?>"><?php echo esc_html(ucfirst($e->status)); ?></span><span class="foa-status foa-status-<?php echo esc_attr($reg[0]); ?>"><?php echo esc_html($reg[1]); ?></span><?php if($current): ?><span class="foa-current">Selected</span><?php endif; ?></div>
                             <h3><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($e->title); ?></a></h3>
@@ -5669,15 +5672,17 @@ final class FreedomOfAssembly_Plugin {
         $pending_nominations = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->referrals_table} WHERE event_id = %d AND referral_type = 'nominate' AND status = 'pending' ORDER BY created_at ASC, id ASC", $event_id ) );
         $pending_nominations = array_values( array_filter( (array) $pending_nominations, function( $referral ) { return $this->can_review_nomination( $referral ); } ) );
         $requested_nomination_id = absint( $_GET['nomination_id'] ?? 0 );
-        $status = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : '';
-        $invite_status = isset( $_GET['invite_status'] ) ? sanitize_key( $_GET['invite_status'] ) : '';
-        $reminder_status = isset( $_GET['reminder_status'] ) ? sanitize_key( $_GET['reminder_status'] ) : '';
-        $search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-        $host = isset( $_GET['host'] ) ? sanitize_text_field( wp_unslash( $_GET['host'] ) ) : '';
+        $status = isset( $_GET['status'] ) && is_string( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+        $invite_status = isset( $_GET['invite_status'] ) && is_string( $_GET['invite_status'] ) ? sanitize_key( wp_unslash( $_GET['invite_status'] ) ) : '';
+        $reminder_status = isset( $_GET['reminder_status'] ) && is_string( $_GET['reminder_status'] ) ? sanitize_key( wp_unslash( $_GET['reminder_status'] ) ) : '';
+        $search = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+        $host = isset( $_GET['host'] ) && is_string( $_GET['host'] ) ? sanitize_text_field( wp_unslash( $_GET['host'] ) ) : '';
 
-        $where = array( $wpdb->prepare( 'event_id = %d', $event_id ), 'active = 1' );
+        $where = array( 'event_id = %d', 'active = 1' );
+        $where_args = array( $event_id );
         if ( in_array( $status, array( 'attending', 'not_attending', 'no_response' ), true ) ) {
-            $where[] = $wpdb->prepare( 'rsvp_status = %s', $status );
+            $where[] = 'rsvp_status = %s';
+            $where_args[] = $status;
         }
         if ( 'unsent' === $invite_status ) {
             $where[] = 'invitation_sent = 0 AND invitation_queued = 0 AND invitation_attempts < 3';
@@ -5699,13 +5704,15 @@ final class FreedomOfAssembly_Plugin {
         }
         if ( $search ) {
             $like = '%' . $wpdb->esc_like( $search ) . '%';
-            $where[] = $wpdb->prepare( '(first_name LIKE %s OR last_name LIKE %s OR email LIKE %s OR organization LIKE %s)', $like, $like, $like, $like );
+            $where[] = '(first_name LIKE %s OR last_name LIKE %s OR email LIKE %s OR organization LIKE %s)';
+            array_push( $where_args, $like, $like, $like, $like );
         }
         if ( $host ) {
-            $where[] = $wpdb->prepare( 'invited_by LIKE %s', '%' . $wpdb->esc_like( $host ) . '%' );
+            $where[] = 'invited_by LIKE %s';
+            $where_args[] = '%' . $wpdb->esc_like( $host ) . '%';
         }
-        $orderby = isset( $_GET['orderby'] ) ? sanitize_key( $_GET['orderby'] ) : 'name';
-        $order   = isset( $_GET['order'] ) && 'desc' === strtolower( sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) ? 'DESC' : 'ASC';
+        $orderby = isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'name';
+        $order   = isset( $_GET['order'] ) && is_string( $_GET['order'] ) && 'desc' === strtolower( sanitize_text_field( wp_unslash( $_GET['order'] ) ) ) ? 'DESC' : 'ASC';
         $sortable_columns = array(
             'name'              => "COALESCE(NULLIF(updated_last_name, ''), last_name)",
             'email'             => 'email_normalized',
@@ -5728,12 +5735,12 @@ final class FreedomOfAssembly_Plugin {
         $requested_size = isset( $_GET['freedomofassembly_rows'] ) ? absint( $_GET['freedomofassembly_rows'] ) : 0;
         $page_size = in_array( $requested_size, $page_sizes, true ) ? $requested_size : 50;
         $where_sql = implode( ' AND ', $where );
-        $total_rows = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE " . $where_sql );
+        $total_rows = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where_sql}", array_merge( array( $this->invitees_table ), $where_args ) ) );
         $total_pages = max( 1, (int) ceil( $total_rows / $page_size ) );
         $list_page = min( $total_pages, max( 1, absint( $_GET['freedomofassembly_list_page'] ?? 1 ) ) );
         $offset = ( $list_page - 1 ) * $page_size;
-        $sql = "SELECT * FROM {$this->invitees_table} WHERE " . $where_sql . " ORDER BY {$order_expression} {$order}{$secondary_order}, id ASC LIMIT {$page_size} OFFSET {$offset}";
-        $invitees = $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+        // WHERE fragments and sort expressions originate solely from the fixed options above.
+        $invitees = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where_sql} ORDER BY {$order_expression} {$order}{$secondary_order}, id ASC LIMIT %d OFFSET %d", array_merge( array( $this->invitees_table ), $where_args, array( $page_size, $offset ) ) ) );
         // Batch the display-only suppression lookup. On query failure retain the original per-row check.
         $suppressed = array();
         $suppression_lookup_ok = true;
@@ -6263,8 +6270,8 @@ final class FreedomOfAssembly_Plugin {
         $this->require_admin(); check_admin_referer('freedomofassembly_export_suppressions'); global $wpdb;
         $rows = $wpdb->get_results("SELECT * FROM {$this->suppressions_table} WHERE active = 1 ORDER BY unsubscribed_at DESC");
         nocache_headers(); header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="freedomofassembly-events-global-suppression-list.csv"');
-        $out=fopen('php://output','w'); fwrite($out,"\xEF\xBB\xBF"); self::foa_write_row($out,array('Email','Unsubscribed Date','Source Event ID','Method','Reason','Comments'));
-        foreach($rows as $row){self::foa_write_row($out,array($row->email,$row->unsubscribed_at,$row->source_event_id,$row->method,$row->reason_code,$row->reason_text));} fclose($out); exit;
+        $out = self::foa_open_csv_output(); self::foa_write_row($out,array('Email','Unsubscribed Date','Source Event ID','Method','Reason','Comments'));
+        foreach($rows as $row){self::foa_write_row($out,array($row->email,$row->unsubscribed_at,$row->source_event_id,$row->method,$row->reason_code,$row->reason_text));} self::foa_close_csv( $out ); exit;
     }
 
     public function admin_emails() {
@@ -6578,7 +6585,7 @@ final class FreedomOfAssembly_Plugin {
                 "SELECT COUNT(*) AS total, SUM(CASE WHEN invitation_sent = 1 THEN 1 ELSE 0 END) AS sent, SUM(CASE WHEN invitation_queued = 1 AND invitation_sent = 0 THEN 1 ELSE 0 END) AS queued, SUM(CASE WHEN invitation_sent = 0 THEN 1 ELSE 0 END) AS unsent, SUM(CASE WHEN invitation_attempts >= 3 AND invitation_sent = 0 THEN 1 ELSE 0 END) AS failed FROM {$this->invitees_table} WHERE event_id = %d AND active = 1",
                 $event_id
             ) );
-            $since = date( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS );
+            $since = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS );
             $sent_24 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id = %d AND invitation_sent = 1 AND (invitation_sent_method <> 'outlook' OR invitation_sent_method IS NULL) AND invitation_sent_at >= %s", $event_id, $since ) );
             ?>
             <section class="freedomofassembly-admin-card" id="freedomofassembly-invitation-queue">
@@ -6756,9 +6763,9 @@ final class FreedomOfAssembly_Plugin {
             'start_time'            => sanitize_text_field( wp_unslash( $_POST['start_time'] ) ) . ':00',
             'end_time'              => sanitize_text_field( wp_unslash( $_POST['end_time'] ) ) . ':00',
             'timezone'              => sanitize_text_field( wp_unslash( $_POST['timezone'] ) ),
-            'date_display_mode'     => in_array( sanitize_key( $_POST['date_display_mode'] ?? '' ), array( 'exact', 'custom', 'hide' ), true ) ? sanitize_key( $_POST['date_display_mode'] ) : 'exact',
+            'date_display_mode'     => in_array( (isset($_POST['date_display_mode']) && is_string($_POST['date_display_mode']) ? sanitize_key(wp_unslash($_POST['date_display_mode'])) : ''), array( 'exact', 'custom', 'hide' ), true ) ? sanitize_key( $_POST['date_display_mode'] ) : 'exact',
             'custom_date_text'      => sanitize_text_field( wp_unslash( $_POST['custom_date_text'] ?? '' ) ),
-            'time_display_mode'     => in_array( sanitize_key( $_POST['time_display_mode'] ?? '' ), array( 'exact', 'custom', 'hide' ), true ) ? sanitize_key( $_POST['time_display_mode'] ) : 'exact',
+            'time_display_mode'     => in_array( (isset($_POST['time_display_mode']) && is_string($_POST['time_display_mode']) ? sanitize_key(wp_unslash($_POST['time_display_mode'])) : ''), array( 'exact', 'custom', 'hide' ), true ) ? sanitize_key( $_POST['time_display_mode'] ) : 'exact',
             'custom_time_text'      => sanitize_text_field( wp_unslash( $_POST['custom_time_text'] ?? '' ) ),
             'venue'                 => sanitize_text_field( wp_unslash( $_POST['venue'] ) ),
             'address'               => sanitize_textarea_field( wp_unslash( $_POST['address'] ) ),
@@ -6766,7 +6773,7 @@ final class FreedomOfAssembly_Plugin {
             'maps_embed_url'        => esc_url_raw( wp_unslash( $_POST['maps_embed_url'] ) ),
             'description'           => wp_kses_post( wp_unslash( $_POST['description'] ) ),
             'capacity'              => max( 1, min(1000000,absint( $_POST['capacity'] )) ),
-            'guest_referral_mode'   => in_array( sanitize_key( $_POST['guest_referral_mode'] ?? '' ), array( 'neither', 'nominate', 'invite' ), true ) ? sanitize_key( $_POST['guest_referral_mode'] ) : 'neither',
+            'guest_referral_mode'   => in_array( (isset($_POST['guest_referral_mode']) && is_string($_POST['guest_referral_mode']) ? sanitize_key(wp_unslash($_POST['guest_referral_mode'])) : ''), array( 'neither', 'nominate', 'invite' ), true ) ? sanitize_key( $_POST['guest_referral_mode'] ) : 'neither',
             'referral_reason_enabled'=> ! empty( $_POST['referral_reason_enabled'] ) ? 1 : 0,
             'referral_reason_required'=> ! empty( $_POST['referral_reason_required'] ) ? 1 : 0,
             'referral_reason_question'=> sanitize_text_field( wp_unslash( $_POST['referral_reason_question'] ?? '' ) ),
@@ -6774,8 +6781,8 @@ final class FreedomOfAssembly_Plugin {
             'registration_close'    => $registration_close,
             'registration_not_open_message' => sanitize_textarea_field( wp_unslash( $_POST['registration_not_open_message'] ?? '' ) ),
             'registration_closed_message'   => sanitize_textarea_field( wp_unslash( $_POST['registration_closed_message'] ?? '' ) ),
-            'registration_access'   => in_array( sanitize_key( $_POST['registration_access'] ?? '' ), array( 'invitation_only', 'public' ), true ) ? sanitize_key( $_POST['registration_access'] ) : 'invitation_only',
-            'response_mode'         => in_array( sanitize_key( $_POST['response_mode'] ?? '' ), array( 'rsvp', 'interest', 'connect', 'custom' ), true ) ? sanitize_key( $_POST['response_mode'] ) : 'rsvp',
+            'registration_access'   => in_array( (isset($_POST['registration_access']) && is_string($_POST['registration_access']) ? sanitize_key(wp_unslash($_POST['registration_access'])) : ''), array( 'invitation_only', 'public' ), true ) ? sanitize_key( $_POST['registration_access'] ) : 'invitation_only',
+            'response_mode'         => in_array( (isset($_POST['response_mode']) && is_string($_POST['response_mode']) ? sanitize_key(wp_unslash($_POST['response_mode'])) : ''), array( 'rsvp', 'interest', 'connect', 'custom' ), true ) ? sanitize_key( $_POST['response_mode'] ) : 'rsvp',
             'response_prompt'       => sanitize_text_field( wp_unslash( $_POST['response_prompt'] ?? '' ) ),
             'positive_response_label' => sanitize_text_field( wp_unslash( $_POST['positive_response_label'] ?? '' ) ),
             'negative_response_label' => sanitize_text_field( wp_unslash( $_POST['negative_response_label'] ?? '' ) ),
@@ -6790,14 +6797,14 @@ final class FreedomOfAssembly_Plugin {
             'gatherflow_logo_id'           => isset( $_POST['freedomofassembly_logo_id'] ) ? absint( $_POST['freedomofassembly_logo_id'] ) : 0,
             'lr_logo_id'            => isset( $_POST['lr_logo_id'] ) ? absint( $_POST['lr_logo_id'] ) : 0,
             'hero_image_ids'        => wp_json_encode( $image_ids ),
-            'hero_background_mode'   => in_array( sanitize_key( $_POST['hero_background_mode'] ?? '' ), array( 'slideshow', 'static', 'solid' ), true ) ? sanitize_key( $_POST['hero_background_mode'] ) : 'slideshow',
+            'hero_background_mode'   => in_array( (isset($_POST['hero_background_mode']) && is_string($_POST['hero_background_mode']) ? sanitize_key(wp_unslash($_POST['hero_background_mode'])) : ''), array( 'slideshow', 'static', 'solid' ), true ) ? sanitize_key( $_POST['hero_background_mode'] ) : 'slideshow',
             'hero_static_image_id'   => absint( $_POST['hero_static_image_id'] ?? 0 ),
             'hero_solid_color'       => sanitize_hex_color( wp_unslash( $_POST['hero_solid_color'] ?? '' ) ) ?: '#061c2b',
-            'details_background_mode'=> in_array( sanitize_key( $_POST['details_background_mode'] ?? '' ), array( 'color', 'image', 'none' ), true ) ? sanitize_key( $_POST['details_background_mode'] ) : 'color',
+            'details_background_mode'=> in_array( (isset($_POST['details_background_mode']) && is_string($_POST['details_background_mode']) ? sanitize_key(wp_unslash($_POST['details_background_mode'])) : ''), array( 'color', 'image', 'none' ), true ) ? sanitize_key( $_POST['details_background_mode'] ) : 'color',
             'details_background_image_id' => absint( $_POST['details_background_image_id'] ?? 0 ),
             'details_overlay_color'  => sanitize_hex_color( wp_unslash( $_POST['details_overlay_color'] ?? '' ) ) ?: '#061c2b',
             'details_overlay_opacity'=> min( 1, max( 0, (float) ( $_POST['details_overlay_opacity'] ?? 0.15 ) ) ),
-            'rsvp_background_mode'   => in_array( sanitize_key( $_POST['rsvp_background_mode'] ?? '' ), array( 'color', 'image', 'none' ), true ) ? sanitize_key( $_POST['rsvp_background_mode'] ) : 'color',
+            'rsvp_background_mode'   => in_array( (isset($_POST['rsvp_background_mode']) && is_string($_POST['rsvp_background_mode']) ? sanitize_key(wp_unslash($_POST['rsvp_background_mode'])) : ''), array( 'color', 'image', 'none' ), true ) ? sanitize_key( $_POST['rsvp_background_mode'] ) : 'color',
             'rsvp_background_image_id' => absint( $_POST['rsvp_background_image_id'] ?? 0 ),
             'rsvp_overlay_color'     => sanitize_hex_color( wp_unslash( $_POST['rsvp_overlay_color'] ?? '' ) ) ?: '#061c2b',
             'rsvp_overlay_opacity'   => min( 1, max( 0, (float) ( $_POST['rsvp_overlay_opacity'] ?? 0.55 ) ) ),
@@ -6837,8 +6844,8 @@ final class FreedomOfAssembly_Plugin {
             'rsvp_heading_font_size'=> max( 28, min( 80, absint( $_POST['rsvp_heading_font_size'] ?? 60 ) ) ),
             'rsvp_intro_color'      => sanitize_hex_color( wp_unslash( $_POST['rsvp_intro_color'] ?? '' ) ) ?: '#ffffff',
             'rsvp_intro_font_size'  => max( 12, min( 30, absint( $_POST['rsvp_intro_font_size'] ?? 18 ) ) ),
-            'page_heading_font'     => array_key_exists( sanitize_key( $_POST['page_heading_font'] ?? '' ), $this->font_presets() ) ? sanitize_key( $_POST['page_heading_font'] ) : 'serif',
-            'page_body_font'        => array_key_exists( sanitize_key( $_POST['page_body_font'] ?? '' ), $this->font_presets() ) ? sanitize_key( $_POST['page_body_font'] ) : 'sans',
+            'page_heading_font'     => array_key_exists( (isset($_POST['page_heading_font']) && is_string($_POST['page_heading_font']) ? sanitize_key(wp_unslash($_POST['page_heading_font'])) : ''), $this->font_presets() ) ? sanitize_key( $_POST['page_heading_font'] ) : 'serif',
+            'page_body_font'        => array_key_exists( (isset($_POST['page_body_font']) && is_string($_POST['page_body_font']) ? sanitize_key(wp_unslash($_POST['page_body_font'])) : ''), $this->font_presets() ) ? sanitize_key( $_POST['page_body_font'] ) : 'sans',
             'post_rsvp_content'     => wp_kses_post( wp_unslash( $_POST['post_rsvp_content'] ?? '' ) ),
             'unrecognized_message'  => sanitize_textarea_field( wp_unslash( $_POST['unrecognized_message'] ) ),
             'confirmation_message'  => sanitize_textarea_field( wp_unslash( $_POST['confirmation_message'] ) ),
@@ -6860,7 +6867,7 @@ final class FreedomOfAssembly_Plugin {
             $this->foa_event_unlock($lock);wp_die('Choose Attendance RSVP for tickets or change Admission to registration without tickets. Use Back to return.');
         }
         // An explicit choice wins; no database migration or forced rewrite of custom headlines.
-        $heading_mode=sanitize_key($_POST['foa_heading_display']??'');
+        $heading_mode=(isset($_POST['foa_heading_display']) && is_string($_POST['foa_heading_display']) ? sanitize_key(wp_unslash($_POST['foa_heading_display'])) : '');
         if($heading_mode==='dynamic') $data['hero_heading']='{event_name}';
         elseif($heading_mode!=='custom' && $data['title']!==$event->title && $data['hero_heading']===$event->title && $event->hero_heading===$event->title) $data['hero_heading']='{event_name}';
         $previous_full=$this->foa_open_rsvp($event) && $this->event_capacity_reached($event);
@@ -6905,7 +6912,7 @@ final class FreedomOfAssembly_Plugin {
     }
 
     public function handle_duplicate_preset() {
-        $this->require_admin(); $id=sanitize_key($_POST['preset_id']??''); check_admin_referer('freedomofassembly_duplicate_preset_'.$id);
+        $this->require_admin(); $id=(isset($_POST['preset_id']) && is_string($_POST['preset_id']) ? sanitize_key(wp_unslash($_POST['preset_id'])) : ''); check_admin_referer('freedomofassembly_duplicate_preset_'.$id);
         $source=$this->get_preset($id); if(!$source){wp_die('Preset not found.');}
         $name=sanitize_text_field(wp_unslash($_POST['preset_name']??($source['name'].' Copy'))); $new_id=$this->unique_preset_id($name); $presets=$this->custom_presets(); $now=current_time('mysql');
         $presets[$new_id]=array('id'=>$new_id,'name'=>$name,'description'=>$source['description']??'','type'=>'custom','status'=>'active','settings'=>$source['settings'],'created_at'=>$now,'updated_at'=>$now);
@@ -6913,7 +6920,7 @@ final class FreedomOfAssembly_Plugin {
     }
 
     public function handle_update_preset() {
-        $this->require_admin(); $id=sanitize_key($_POST['preset_id']??''); check_admin_referer('freedomofassembly_update_preset_'.$id); $presets=$this->custom_presets();
+        $this->require_admin(); $id=(isset($_POST['preset_id']) && is_string($_POST['preset_id']) ? sanitize_key(wp_unslash($_POST['preset_id'])) : ''); check_admin_referer('freedomofassembly_update_preset_'.$id); $presets=$this->custom_presets();
         if(!isset($presets[$id])){wp_die('Custom preset not found.');}
         $presets[$id]['name']=sanitize_text_field(wp_unslash($_POST['preset_name']??$presets[$id]['name']));
         $presets[$id]['description']=sanitize_textarea_field(wp_unslash($_POST['preset_description']??($presets[$id]['description']??'')));
@@ -6924,7 +6931,7 @@ final class FreedomOfAssembly_Plugin {
 
     public function handle_save_preset_settings() {
         $this->require_admin();
-        $id = sanitize_key( $_POST['preset_id'] ?? '' );
+        $id = (isset($_POST['preset_id']) && is_string($_POST['preset_id']) ? sanitize_key(wp_unslash($_POST['preset_id'])) : '');
         check_admin_referer( 'freedomofassembly_save_preset_settings_' . $id );
         $presets = $this->custom_presets();
         if ( ! isset( $presets[ $id ] ) ) { wp_die( 'Custom preset not found.' ); }
@@ -6950,13 +6957,13 @@ final class FreedomOfAssembly_Plugin {
     }
 
     public function handle_preset_status() {
-        $this->require_admin(); $id=sanitize_key($_POST['preset_id']??''); check_admin_referer('freedomofassembly_preset_status_'.$id); $presets=$this->custom_presets(); if(!isset($presets[$id])){wp_die('Custom preset not found.');}
-        $presets[$id]['status']='restore'===sanitize_key($_POST['preset_status_action']??'')?'active':'archived'; $presets[$id]['updated_at']=current_time('mysql'); $this->save_custom_presets($presets);
+        $this->require_admin(); $id=(isset($_POST['preset_id']) && is_string($_POST['preset_id']) ? sanitize_key(wp_unslash($_POST['preset_id'])) : ''); check_admin_referer('freedomofassembly_preset_status_'.$id); $presets=$this->custom_presets(); if(!isset($presets[$id])){wp_die('Custom preset not found.');}
+        $presets[$id]['status']='restore'===(isset($_POST['preset_status_action']) && is_string($_POST['preset_status_action']) ? sanitize_key(wp_unslash($_POST['preset_status_action'])) : '')?'active':'archived'; $presets[$id]['updated_at']=current_time('mysql'); $this->save_custom_presets($presets);
         wp_safe_redirect($this->admin_url_for('freedomofassembly-presets',array('freedomofassembly_message'=>'Preset status updated.'))); exit;
     }
 
     public function handle_delete_preset() {
-        $this->require_admin(); $id=sanitize_key($_POST['preset_id']??''); check_admin_referer('freedomofassembly_delete_preset_'.$id); $presets=$this->custom_presets(); if(isset($presets[$id])){unset($presets[$id]);$this->save_custom_presets($presets);}
+        $this->require_admin(); $id=(isset($_POST['preset_id']) && is_string($_POST['preset_id']) ? sanitize_key(wp_unslash($_POST['preset_id'])) : ''); check_admin_referer('freedomofassembly_delete_preset_'.$id); $presets=$this->custom_presets(); if(isset($presets[$id])){unset($presets[$id]);$this->save_custom_presets($presets);}
         wp_safe_redirect($this->admin_url_for('freedomofassembly-presets',array('freedomofassembly_message'=>'Preset deleted.'))); exit;
     }
 
@@ -6996,7 +7003,7 @@ final class FreedomOfAssembly_Plugin {
         $new_id = (int) $wpdb->insert_id;
         $this->audit48('Draft created',$new_id);
         update_option('foa_admission_'.$new_id,$policy,false);
-        $visual = sanitize_key($_POST['foa_visual'] ?? '');
+        $visual = (isset($_POST['foa_visual']) && is_string($_POST['foa_visual']) ? sanitize_key(wp_unslash($_POST['foa_visual'])) : '');
         if('suggested'===$visual){$recommended=array('invitation-only-reception'=>'reception','public-rsvp'=>'corporate','connect-with-us'=>'corporate','indicate-interest'=>'minimal','custom-event'=>'minimal');$visual=$recommended[$preset_id]??'';}
         $visual_ok = !$visual || (current_user_can('upload_files') && $this->foa_set_visual($new_id,$visual,'complete'));
         update_option( self::OPTION_ACTIVE_EVENT, $new_id );
@@ -7189,7 +7196,13 @@ final class FreedomOfAssembly_Plugin {
                 if(strpos((string)get_post_meta($attachment,'_foa_starter_asset',true),'-placeholder-')!==false){$has_placeholder=true;break;}
             }
             if($has_placeholder && empty($_POST['foa_ack_placeholder'])){
-                wp_die('<p>One or more company or sponsor logos are demonstration placeholders. Replace them before publishing a real event.</p><form action="'.esc_url(admin_url('admin-post.php')).'" method="post">'.wp_nonce_field('freedomofassembly_event_status_'.$event_id,'_wpnonce',true,false).'<input type="hidden" name="event_id" value="'.(int)$event_id.'"><input type="hidden" name="action" value="freedomofassembly_event_status"><input type="hidden" name="event_status_action" value="publish"><input type="hidden" name="foa_ack_placeholder" value="1"><button type="submit">Publish demonstration event with placeholders</button></form>', 'Placeholder logos', array('back_link'=>true,'response'=>200));
+                $confirmation = '<p>One or more company or sponsor logos are demonstration placeholders. Replace them before publishing a real event.</p><form action="'.esc_url(admin_url('admin-post.php')).'" method="post">'.wp_nonce_field('freedomofassembly_event_status_'.$event_id,'_wpnonce',true,false).'<input type="hidden" name="event_id" value="'.(int)$event_id.'"><input type="hidden" name="action" value="freedomofassembly_event_status"><input type="hidden" name="event_status_action" value="publish"><input type="hidden" name="foa_ack_placeholder" value="1"><button type="submit">Publish demonstration event with placeholders</button></form>';
+                wp_die(wp_kses($confirmation, array(
+                    'p' => array(),
+                    'form' => array('action' => true, 'method' => true),
+                    'input' => array('type' => true, 'name' => true, 'value' => true, 'id' => true),
+                    'button' => array('type' => true),
+                )), 'Placeholder logos', array('back_link'=>true,'response'=>200));
             }
             $page_id = $this->create_or_update_event_page( $event_id, true );
             if ( ! $page_id ) {
@@ -7564,7 +7577,7 @@ final class FreedomOfAssembly_Plugin {
         }
         $event = $this->get_event( (int) $referral->event_id );
         if ( ! $event ) { wp_die( 'Event not found.' ); }
-        $decision = sanitize_key( $_POST['decision'] ?? '' );
+        $decision = (isset($_POST['decision']) && is_string($_POST['decision']) ? sanitize_key(wp_unslash($_POST['decision'])) : '');
         $actor = wp_get_current_user();
         $access = $this->event_access_for_user( $actor );
         global $wpdb;
@@ -7704,11 +7717,11 @@ final class FreedomOfAssembly_Plugin {
         check_admin_referer( 'freedomofassembly_import_csv' );
         $event_id = absint( $_POST['event_id'] );
         $this->require_attendee_access( $event_id );
-        if ( empty( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) {
+        if ( ! isset( $_FILES['csv_file']['tmp_name'] ) || ! is_string( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'No CSV file was uploaded.', 'freedomofassembly_error' => 1 ) ) );
             exit;
         }
-        $handle = fopen( $_FILES['csv_file']['tmp_name'], 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+        $handle = self::foa_open_uploaded_csv( $_FILES['csv_file']['tmp_name'] );
         if ( ! $handle ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'Could not read the CSV file.', 'freedomofassembly_error' => 1 ) ) );
             exit;
@@ -7716,7 +7729,7 @@ final class FreedomOfAssembly_Plugin {
         $headers = fgetcsv( $handle, 0, ',', '"', '' );
         $map = $this->map_csv_headers( $headers ? $headers : array() );
         if ( ! isset( $map['email'] ) ) {
-            fclose( $handle );
+            self::foa_close_csv( $handle );
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'The CSV must contain an Email column.', 'freedomofassembly_error' => 1 ) ) );
             exit;
         }
@@ -7746,7 +7759,7 @@ final class FreedomOfAssembly_Plugin {
                 }
             }
         }
-        fclose( $handle );
+        self::foa_close_csv( $handle );
         if ( $queued > 0 ) {
             $this->start_invitation_queue( $event_id );
         }
@@ -7764,11 +7777,11 @@ final class FreedomOfAssembly_Plugin {
         check_admin_referer( 'freedomofassembly_import_outlook_status' );
         $event_id = absint( $_POST['event_id'] );
         $this->require_attendee_access($event_id);
-        if ( empty( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) {
+        if ( ! isset( $_FILES['csv_file']['tmp_name'] ) || ! is_string( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'No CSV file was uploaded.', 'freedomofassembly_error' => 1 ) ) );
             exit;
         }
-        $handle = fopen( $_FILES['csv_file']['tmp_name'], 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+        $handle = self::foa_open_uploaded_csv( $_FILES['csv_file']['tmp_name'] );
         if ( ! $handle ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'Could not read the CSV file.', 'freedomofassembly_error' => 1 ) ) );
             exit;
@@ -7786,7 +7799,7 @@ final class FreedomOfAssembly_Plugin {
             }
         }
         if ( null === $email_index ) {
-            fclose( $handle );
+            self::foa_close_csv( $handle );
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'The CSV must contain an Email column.', 'freedomofassembly_error' => 1 ) ) );
             exit;
         }
@@ -7815,7 +7828,7 @@ final class FreedomOfAssembly_Plugin {
             );
             if ( false !== $updated ) { $matched++; }
         }
-        fclose( $handle );
+        self::foa_close_csv( $handle );
         $message = sprintf( 'Outlook status update complete: %d rows read, %d marked as sent via Outlook, %d already marked, %d not found, %d invalid email rows, and %d duplicate rows skipped.', $rows, $matched, $already, $not_found, $invalid, $duplicates );
         wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => $message ) ) );
         exit;
@@ -7829,11 +7842,11 @@ final class FreedomOfAssembly_Plugin {
         $this->require_attendee_access($event_id);
         $capacity_event=$this->get_event($event_id);
         $prior_full=$this->foa_open_rsvp($capacity_event) && $this->event_capacity_reached($capacity_event);
-        if ( empty( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) {
+        if ( ! isset( $_FILES['csv_file']['tmp_name'] ) || ! is_string( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'No CSV file was uploaded.', 'freedomofassembly_error' => 1 ) ) );
             exit;
         }
-        $handle = fopen( $_FILES['csv_file']['tmp_name'], 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+        $handle = self::foa_open_uploaded_csv( $_FILES['csv_file']['tmp_name'] );
         if ( ! $handle ) {
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'Could not read the CSV file.', 'freedomofassembly_error' => 1 ) ) );
             exit;
@@ -7859,7 +7872,7 @@ final class FreedomOfAssembly_Plugin {
             }
         }
         if ( ! isset( $map['email'] ) ) {
-            fclose( $handle );
+            self::foa_close_csv( $handle );
             wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => 'The CSV must contain an Email column.', 'freedomofassembly_error' => 1 ) ) );
             exit;
         }
@@ -7939,7 +7952,7 @@ final class FreedomOfAssembly_Plugin {
             $result = $wpdb->update( $this->invitees_table, $data, array( 'id' => (int) $invitee->id, 'event_id' => $event_id ), $formats, array( '%d', '%d' ) );
             if ( false !== $result ) { $updated_count++; }
         }
-        fclose( $handle );
+        self::foa_close_csv( $handle );
         if($updated_count) $this->foa_capacity_alert($capacity_event,$prior_full);
         $message = sprintf( 'Bulk update complete: %d rows read, %d invitees updated, %d unchanged, %d not found, %d invalid email rows, %d duplicate rows skipped, and %d invalid field values ignored.', $rows, $updated_count, $unchanged, $not_found, $invalid, $duplicates, $bad_values );
         wp_safe_redirect( $this->admin_url_for( 'freedomofassembly-invitees', array( 'event_id' => $event_id, 'freedomofassembly_message' => $message ) ) );
@@ -8096,8 +8109,7 @@ final class FreedomOfAssembly_Plugin {
         $rows = array();
         if ( $ids ) {
             $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-            $sql = $wpdb->prepare( "SELECT * FROM {$this->invitees_table} WHERE event_id = %d AND active = 1 AND id IN ({$placeholders}) ORDER BY last_name ASC, first_name ASC", array_merge( array( $event_id ), $ids ) );
-            $rows = $wpdb->get_results( $sql );
+            $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE event_id = %d AND active = 1 AND id IN ({$placeholders}) ORDER BY last_name ASC, first_name ASC", array_merge( array( $this->invitees_table, $event_id ), $ids ) ) );
         }
         $history = $wpdb->get_results( $wpdb->prepare( "SELECT r.*, i.first_name, i.last_name, i.updated_first_name, i.updated_last_name FROM {$this->reminders_table} r LEFT JOIN {$this->invitees_table} i ON i.id = r.invitee_id WHERE r.event_id = %d ORDER BY r.sent_at DESC, r.id DESC LIMIT 100", $event_id ) );
         ?>
@@ -8187,19 +8199,17 @@ final class FreedomOfAssembly_Plugin {
         if ( ! $event || ! $ids ) { wp_die( 'No reminder recipients were selected.' ); }
         $ids = array_values( array_filter( array_map( 'absint', (array) $ids ) ) );
         $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-        $sql = $wpdb->prepare( "SELECT i.* FROM {$this->invitees_table} i WHERE i.event_id = %d AND i.active = 1 AND i.id IN ({$placeholders}) AND NOT EXISTS (SELECT 1 FROM {$this->suppressions_table} s WHERE s.email_normalized = i.email_normalized AND s.active = 1) ORDER BY i.last_name ASC, i.first_name ASC", array_merge( array( $event_id ), $ids ) );
-        $rows = $wpdb->get_results( $sql );
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT i.* FROM %i i WHERE i.event_id = %d AND i.active = 1 AND i.id IN ({$placeholders}) AND NOT EXISTS (SELECT 1 FROM %i s WHERE s.email_normalized = i.email_normalized AND s.active = 1) ORDER BY i.last_name ASC, i.first_name ASC", array_merge( array( $this->invitees_table, $event_id ), $ids, array( $this->suppressions_table ) ) ) );
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="freedomofassembly-' . sanitize_file_name( $event->slug ?: 'event' ) . '-reminder-mail-merge.csv"' );
-        $out = fopen( 'php://output', 'w' );
-        fwrite( $out, "\xEF\xBB\xBF" );
+        $out = self::foa_open_csv_output();
         self::foa_write_row( $out, array( 'First Name', 'Last Name', 'Email Address', 'Organizations', 'RSVP_URL', 'Manage_RSVP_URL', 'Unsubscribe_URL', 'RSVP Status', 'Event Name', 'Event Date', 'Event Time', 'Venue', 'Venue Address', 'Map URL', 'Google Calendar URL', 'Outlook Calendar URL', 'ICS URL', 'Reminder Subject', 'Last Reminder Sent', 'Reminder Count' ) );
         foreach ( $rows as $row ) {
             $first = $row->updated_first_name ?: $row->first_name; $last = $row->updated_last_name ?: $row->last_name;
             self::foa_write_row( $out, array( $first, $last, $row->email, $row->updated_organization ?: $row->organization, $this->event_page_url( $event ), $this->manage_rsvp_url( $event, $row ), $this->unsubscribe_page_url( $row ), $row->rsvp_status, $event->title, $this->format_event_date( $event ), $this->format_event_time( $event ), $event->venue, $event->address, $event->maps_url, $this->google_calendar_url( $event ), $this->outlook_calendar_url( $event ), $this->ics_url( $event ), $this->replace_email_tokens( $event->reminder_subject ?? 'Reminder: {event_name} — {event_date}', $event, $row, 'text' ), $row->reminder_sent_at, (int) $row->reminder_count ) );
         }
-        fclose( $out ); exit;
+        self::foa_close_csv( $out ); exit;
     }
 
     private function mark_reminders_external( $event_id, $ids ) {
@@ -8257,8 +8267,7 @@ final class FreedomOfAssembly_Plugin {
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="freedomofassembly-' . sanitize_file_name( $event->slug ?: 'event' ) . '-outlook-mail-merge.csv"' );
-        $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
-        fwrite( $out, "\xEF\xBB\xBF" );
+        $out = self::foa_open_csv_output();
         self::foa_write_row( $out, array( 'First Name', 'Last Name', 'Email Address', 'Organizations', 'Invited By', 'RSVP_URL', 'Manage_RSVP_URL', 'Unsubscribe_URL' ) );
         foreach ( $rows as $row ) {
             $hosts = json_decode( (string) $row->invited_by, true );
@@ -8274,7 +8283,7 @@ final class FreedomOfAssembly_Plugin {
                 $this->unsubscribe_page_url( $row ),
             ) );
         }
-        fclose( $out );
+        self::foa_close_csv( $out );
         exit;
     }
 
@@ -9005,14 +9014,14 @@ final class FreedomOfAssembly_Plugin {
             'reminder_banner_alt_text'         => isset( $_POST['reminder_banner_alt_text'] ) ? sanitize_text_field( wp_unslash( $_POST['reminder_banner_alt_text'] ) ) : '',
             'invitation_subject'              => sanitize_text_field( wp_unslash( $_POST['invitation_subject'] ) ),
             'invitation_heading'              => sanitize_text_field( wp_unslash( $_POST['invitation_heading'] ) ),
-            'invitation_greeting_mode'        => in_array( sanitize_key( $_POST['invitation_greeting_mode'] ?? '' ), array( 'none', 'first_name', 'custom' ), true ) ? sanitize_key( $_POST['invitation_greeting_mode'] ) : 'first_name',
+            'invitation_greeting_mode'        => in_array( (isset($_POST['invitation_greeting_mode']) && is_string($_POST['invitation_greeting_mode']) ? sanitize_key(wp_unslash($_POST['invitation_greeting_mode'])) : ''), array( 'none', 'first_name', 'custom' ), true ) ? sanitize_key( $_POST['invitation_greeting_mode'] ) : 'first_name',
             'invitation_greeting'             => sanitize_text_field( wp_unslash( $_POST['invitation_greeting'] ?? '{first_name},' ) ),
             'invitation_body'                 => wp_kses_post( wp_unslash( $_POST['invitation_body'] ) ),
             'invitation_post_rsvp'            => wp_kses_post( wp_unslash( $_POST['invitation_post_rsvp'] ?? '' ) ),
             'invitation_button_text'           => isset( $_POST['invitation_button_text'] ) ? sanitize_text_field( wp_unslash( $_POST['invitation_button_text'] ) ) : 'RSVP',
             'confirmation_subject'            => sanitize_text_field( wp_unslash( $_POST['confirmation_subject'] ) ),
             'confirmation_heading'            => sanitize_text_field( wp_unslash( $_POST['confirmation_heading'] ) ),
-            'confirmation_greeting_mode'      => in_array( sanitize_key( $_POST['confirmation_greeting_mode'] ?? '' ), array( 'none', 'first_name', 'custom' ), true ) ? sanitize_key( $_POST['confirmation_greeting_mode'] ) : 'none',
+            'confirmation_greeting_mode'      => in_array( (isset($_POST['confirmation_greeting_mode']) && is_string($_POST['confirmation_greeting_mode']) ? sanitize_key(wp_unslash($_POST['confirmation_greeting_mode'])) : ''), array( 'none', 'first_name', 'custom' ), true ) ? sanitize_key( $_POST['confirmation_greeting_mode'] ) : 'none',
             'confirmation_greeting'           => sanitize_text_field( wp_unslash( $_POST['confirmation_greeting'] ?? '{first_name},' ) ),
             'confirmation_body'               => wp_kses_post( wp_unslash( $_POST['confirmation_body'] ) ),
             'confirmation_instructions'       => wp_kses_post( wp_unslash( $_POST['confirmation_instructions'] ?? '' ) ),
@@ -9040,9 +9049,9 @@ final class FreedomOfAssembly_Plugin {
             'email_divider_color'             => sanitize_hex_color( wp_unslash( $_POST['email_divider_color'] ) ) ?: '#d9e1e5',
             'email_footer_background_color'   => sanitize_hex_color( wp_unslash( $_POST['email_footer_background_color'] ) ) ?: '#eef1f3',
             'email_footer_text_color'         => sanitize_hex_color( wp_unslash( $_POST['email_footer_text_color'] ) ) ?: '#576672',
-            'email_heading_font'              => array_key_exists( sanitize_key( $_POST['email_heading_font'] ?? '' ), $this->font_presets() ) && 'site' !== sanitize_key( $_POST['email_heading_font'] ) ? sanitize_key( $_POST['email_heading_font'] ) : 'sans',
-            'email_body_font'                 => array_key_exists( sanitize_key( $_POST['email_body_font'] ?? '' ), $this->font_presets() ) && 'site' !== sanitize_key( $_POST['email_body_font'] ) ? sanitize_key( $_POST['email_body_font'] ) : 'sans',
-            'email_button_font'               => array_key_exists( sanitize_key( $_POST['email_button_font'] ?? '' ), $this->font_presets() ) && 'site' !== sanitize_key( $_POST['email_button_font'] ) ? sanitize_key( $_POST['email_button_font'] ) : 'sans',
+            'email_heading_font'              => array_key_exists( (isset($_POST['email_heading_font']) && is_string($_POST['email_heading_font']) ? sanitize_key(wp_unslash($_POST['email_heading_font'])) : ''), $this->font_presets() ) && 'site' !== sanitize_key( $_POST['email_heading_font'] ) ? sanitize_key( $_POST['email_heading_font'] ) : 'sans',
+            'email_body_font'                 => array_key_exists( (isset($_POST['email_body_font']) && is_string($_POST['email_body_font']) ? sanitize_key(wp_unslash($_POST['email_body_font'])) : ''), $this->font_presets() ) && 'site' !== sanitize_key( $_POST['email_body_font'] ) ? sanitize_key( $_POST['email_body_font'] ) : 'sans',
+            'email_button_font'               => array_key_exists( (isset($_POST['email_button_font']) && is_string($_POST['email_button_font']) ? sanitize_key(wp_unslash($_POST['email_button_font'])) : ''), $this->font_presets() ) && 'site' !== sanitize_key( $_POST['email_button_font'] ) ? sanitize_key( $_POST['email_button_font'] ) : 'sans',
             'updated_at'                      => current_time( 'mysql' ),
         );
         global $wpdb;
@@ -9226,7 +9235,7 @@ final class FreedomOfAssembly_Plugin {
         $batch_size = max( 1, min( 100, (int) $event->batch_size ) );
         $daily_limit = max( 1, min( 2000, (int) $event->batch_daily_limit ) );
         $interval = max( 1, min( 1440, (int) $event->batch_interval_minutes ) );
-        $since = date( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS );
+        $since = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS );
         $sent_last_24 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id = %d AND invitation_sent = 1 AND (invitation_sent_method <> 'outlook' OR invitation_sent_method IS NULL) AND invitation_sent_at >= %s", $event_id, $since ) );
         $allowance = max( 0, $daily_limit - $sent_last_24 );
 
@@ -9523,10 +9532,10 @@ final class FreedomOfAssembly_Plugin {
             return new WP_Error( 'event_assignment', 'You may not assign Coordinators to the selected event.' );
         }
 
-        $handle = fopen( $path, 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
+        $handle = self::foa_open_uploaded_csv( $path );
         if ( ! $handle ) { return new WP_Error( 'csv_open', 'The CSV file could not be opened.' ); }
         $headers = fgetcsv( $handle, 0, ',', '"', '' );
-        if ( ! $headers ) { fclose( $handle ); return new WP_Error( 'csv_empty', 'The CSV file is empty.' ); }
+        if ( ! $headers ) { self::foa_close_csv( $handle ); return new WP_Error( 'csv_empty', 'The CSV file is empty.' ); }
         $headers[0] = preg_replace( '/^\xEF\xBB\xBF/', '', (string) $headers[0] );
         $normalized = array_map( static function( $value ) {
             $value = preg_replace( '/^\xEF\xBB\xBF/', '', trim( (string) $value ) );
@@ -9539,7 +9548,7 @@ final class FreedomOfAssembly_Plugin {
         $role_i = $find( array( 'eventrole', 'role' ) );
         $password_i = $find( array( 'password', 'userpassword' ) );
         $notify_i = $find( array( 'sendusernotification', 'sendnotification', 'notification', 'notify' ) );
-        if ( false === $email_i || false === $role_i ) { fclose( $handle ); return new WP_Error( 'csv_columns', 'The CSV must include Email and Event Role columns.' ); }
+        if ( false === $email_i || false === $role_i ) { self::foa_close_csv( $handle ); return new WP_Error( 'csv_columns', 'The CSV must include Email and Event Role columns.' ); }
 
         $role_map = array(
             'eventadmin' => array( 'slug' => 'event_admin', 'label' => 'Event Admin' ),
@@ -9596,7 +9605,7 @@ final class FreedomOfAssembly_Plugin {
                 'current_access_label' => 'None',
             );
         }
-        fclose( $handle );
+        self::foa_close_csv( $handle );
         $assignment_event = $assignment_event_id ? $this->get_event( $assignment_event_id ) : null;
         return array(
             'valid' => $valid,
@@ -9609,7 +9618,7 @@ final class FreedomOfAssembly_Plugin {
     public function handle_preview_event_users() {
         if ( ! current_user_can( self::USER_ACCESS_CAPABILITY ) ) { wp_die( 'You do not have permission to manage event users.' ); }
         check_admin_referer( 'freedomofassembly_preview_event_users' );
-        if ( empty( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) { wp_die( 'No CSV file was uploaded.' ); }
+        if ( ! isset( $_FILES['csv_file']['tmp_name'] ) || ! is_string( $_FILES['csv_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['csv_file']['tmp_name'] ) ) { wp_die( 'No CSV file was uploaded.' ); }
         $assignment_event_id = isset( $_POST['event_id'] ) ? absint( $_POST['event_id'] ) : 0;
         $preview = $this->parse_event_user_csv( $_FILES['csv_file']['tmp_name'], $assignment_event_id );
         if ( is_wp_error( $preview ) ) { wp_die( esc_html( $preview->get_error_message() ) ); }
@@ -9687,8 +9696,7 @@ final class FreedomOfAssembly_Plugin {
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="freedomofassembly-' . sanitize_file_name( $event->slug ?: 'event' ) . '-invitees-' . sanitize_file_name( $suffix ) . '.csv"' );
-        $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
-        fwrite( $out, "\xEF\xBB\xBF" );
+        $out = self::foa_open_csv_output();
         $fields = array_values( array_filter( $this->registration_fields( $event ), static function( $field ) { return 'notice' !== ( $field['type'] ?? '' ); } ) );
         $headers = array( 'First Name', 'Last Name', 'Email', 'Global Suppression', 'Organization', 'Invited By', 'Invited By Email', 'Invitation Source', 'Referred By Name', 'Referred By Email', 'RSVP Status', 'Invitation Status', 'Invitation Sent Date', 'Reminder Sent Date', 'Reminder Count', 'Reminder Method', 'Reminder Status', 'Response Date', 'Flags', 'Internal Note' );
         foreach ( $fields as $field ) { $headers[] = sanitize_text_field( $field['label'] ?? $field['key'] ?? 'Additional field' ); }
@@ -9704,7 +9712,7 @@ final class FreedomOfAssembly_Plugin {
             foreach ( $fields as $field ) { $value = $answers[ sanitize_key( $field['key'] ?? '' ) ] ?? ''; if ( is_array( $value ) ) { $value = implode( '; ', array_filter( array_map( 'strval', $value ) ) ); } $csv[] = $value; }
             self::foa_write_row( $out, $csv );
         }
-        fclose( $out ); exit;
+        self::foa_close_csv( $out ); exit;
     }
 
     private function output_invitee_csv_by_ids( $event_id, $ids, $suffix ) {
@@ -9720,7 +9728,7 @@ final class FreedomOfAssembly_Plugin {
         $this->audit48('Export requested',$this->event_id_for_permission_from_request());
         global $wpdb; $event_id = absint( $_GET['event_id'] ?? 0 );
         $this->require_export_access($event_id);
-        $status = sanitize_key( $_GET['status'] ?? '' ); $invite_status = sanitize_key( $_GET['invite_status'] ?? '' ); $reminder_status = sanitize_key( $_GET['reminder_status'] ?? '' ); $search = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ); $host = sanitize_text_field( wp_unslash( $_GET['host'] ?? '' ) );
+        $status = (isset($_GET['status']) && is_string($_GET['status']) ? sanitize_key(wp_unslash($_GET['status'])) : ''); $invite_status = (isset($_GET['invite_status']) && is_string($_GET['invite_status']) ? sanitize_key(wp_unslash($_GET['invite_status'])) : ''); $reminder_status = (isset($_GET['reminder_status']) && is_string($_GET['reminder_status']) ? sanitize_key(wp_unslash($_GET['reminder_status'])) : ''); $search = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ); $host = sanitize_text_field( wp_unslash( $_GET['host'] ?? '' ) );
         $where = array( $wpdb->prepare( 'event_id = %d', $event_id ), 'active = 1' );
         if ( in_array( $status, array( 'attending', 'not_attending', 'no_response' ), true ) ) { $where[] = $wpdb->prepare( 'rsvp_status = %s', $status ); }
         if ( 'unsent' === $invite_status ) { $where[] = 'invitation_sent = 0 AND invitation_queued = 0 AND invitation_attempts < 3'; }
@@ -9733,7 +9741,7 @@ final class FreedomOfAssembly_Plugin {
         elseif ( 'failed' === $reminder_status ) { $where[] = "reminder_last_status = 'failed'"; }
         if ( $search ) { $like = '%' . $wpdb->esc_like( $search ) . '%'; $where[] = $wpdb->prepare( '(first_name LIKE %s OR last_name LIKE %s OR email LIKE %s OR organization LIKE %s)', $like, $like, $like, $like ); }
         if ( $host ) { $where[] = $wpdb->prepare( 'invited_by LIKE %s', '%' . $wpdb->esc_like( $host ) . '%' ); }
-        $orderby = sanitize_key( $_GET['orderby'] ?? 'name' ); $order = 'desc' === strtolower( sanitize_text_field( wp_unslash( $_GET['order'] ?? '' ) ) ) ? 'DESC' : 'ASC';
+        $orderby = (isset($_GET['orderby']) && is_string($_GET['orderby']) ? sanitize_key(wp_unslash($_GET['orderby'])) : 'name'); $order = 'desc' === strtolower( sanitize_text_field( wp_unslash( $_GET['order'] ?? '' ) ) ) ? 'DESC' : 'ASC';
         $sorts = array( 'name' => "COALESCE(NULLIF(updated_last_name, ''), last_name)", 'email' => 'email_normalized', 'organization' => "COALESCE(NULLIF(updated_organization, ''), organization)", 'invited_by' => 'invited_by', 'rsvp_status' => 'rsvp_status', 'invitation_status' => "CASE WHEN invitation_sent = 1 AND invitation_sent_method = 'outlook' THEN 4 WHEN invitation_sent = 1 THEN 3 WHEN invitation_queued = 1 THEN 2 WHEN invitation_attempts >= 3 THEN 1 ELSE 0 END", 'flags' => '(multiple_host_flag + data_change_flag + conflict_flag)', 'reminder' => 'reminder_sent_at', 'created_at' => 'created_at', 'response_at' => 'response_at' );
         if ( ! isset( $sorts[ $orderby ] ) ) { $orderby = 'name'; }
         $secondary = 'name' === $orderby ? ", COALESCE(NULLIF(updated_first_name, ''), first_name) {$order}" : ', last_name ASC, first_name ASC';
@@ -9763,8 +9771,7 @@ final class FreedomOfAssembly_Plugin {
         nocache_headers();
         header( 'Content-Type: text/csv; charset=utf-8' );
         header( 'Content-Disposition: attachment; filename="freedomofassembly-' . sanitize_file_name( $event->slug ?: 'event' ) . '-report-' . sanitize_file_name( $status ) . '.csv"' );
-        $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_fopen
-        fwrite( $out, "\xEF\xBB\xBF" ); // UTF-8 BOM.
+        $out = self::foa_open_csv_output();
         $registration_fields = $event ? array_values( array_filter( $this->registration_fields( $event ), static function( $field ) { return 'notice' !== ( $field['type'] ?? '' ); } ) ) : array();
         $headers = array( 'First Name', 'Last Name', 'Email', 'Global Suppression', 'Organization', 'Invited By', 'RSVP Status', 'Invitation Status', 'Invitation Sent Date', 'Response Date', 'Data Change Flag', 'Multiple Host Flag', 'Conflict Flag', 'Internal Note' );
         foreach ( $registration_fields as $field ) { $headers[] = sanitize_text_field( $field['label'] ?? $field['key'] ?? 'Additional field' ); }
@@ -9800,7 +9807,7 @@ final class FreedomOfAssembly_Plugin {
             }
             self::foa_write_row( $out, $csv_row );
         }
-        fclose( $out );
+        self::foa_close_csv( $out );
         exit;
     }
 }

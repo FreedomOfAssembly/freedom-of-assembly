@@ -26,10 +26,22 @@ trait FOA_Admission {
     }
     private function admission_head($title){
         nocache_headers();header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');header('Content-Type: text/html; charset=UTF-8');
-        echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.esc_html($title).'</title><link rel="stylesheet" href="'.esc_url(plugins_url('assets/css/door.css',dirname(__DIR__).'/freedomofassembly.php')).'"><body>';
+        echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.esc_html($title).'</title>';
+        wp_enqueue_style('foa-standalone-door',plugins_url('assets/css/door.css',dirname(__DIR__).'/freedomofassembly.php'),array(),self::VERSION);
+        wp_print_styles(array('foa-standalone-door'));
+        echo '</head><body>';
     }
     private function door_scripts($files){
-        foreach($files as $file) echo '<script src="'.esc_url(plugins_url('assets/'.$file.'.js',dirname(__DIR__).'/freedomofassembly.php')).'"></script>';
+        // These pages are served directly through admin-post, with no theme footer.
+        $handles=array();
+        $allowed=array('vendor/qrcode'=>'foa-door-qrcode','vendor/jspdf.umd.min'=>'foa-door-jspdf','js/pass'=>'foa-door-pass','vendor/jsQR'=>'foa-door-jsqr','js/door'=>'foa-door-checkin');
+        foreach($files as $file){
+            if(!isset($allowed[$file])) continue;
+            $handle=$allowed[$file];
+            wp_enqueue_script($handle,plugins_url('assets/'.$file.'.js',dirname(__DIR__).'/freedomofassembly.php'),$handles,self::VERSION,false);
+            $handles[]=$handle;
+        }
+        if($handles) wp_print_scripts($handles);
         echo '</body></html>';exit;
     }
     private function ticket_send($e,$g){
@@ -104,7 +116,7 @@ trait FOA_Admission {
         $id=absint($_GET['event_id']??0);$e=$this->get_event($id);$p=$this->admission($id);
         $manager=current_user_can(self::CAPABILITY)&&$this->user_can_access_event(wp_get_current_user(),$id);
         if(!$e||(!$manager&&!in_array(get_current_user_id(),$p['staff'],true)))wp_die('Access denied.');
-        $action=sanitize_key($_POST['op']??'');$msg='';
+        $action=(isset($_POST['op']) && is_string($_POST['op']) ? sanitize_key(wp_unslash($_POST['op'])) : '');$msg='';
         if($action){
             check_admin_referer('door_'.$id);
             if(!$manager&&!in_array($action,['in','scan'],true))wp_die('Manager permission required.');
@@ -118,7 +130,9 @@ trait FOA_Admission {
                         if(!$user)throw new RuntimeException('Unknown WordPress login. Settings unchanged.');
                         $staff[]=(int)$user->ID;
                     }
-                    $p=['staff'=>$staff,'walk'=>isset($_POST['walk']),'auto'=>isset($_POST['auto']),'mode'=>in_array($_POST['mode'],['ticket','rsvp','none'],true)?$_POST['mode']:'rsvp','transfer'=>in_array($_POST['transfer'],['yes','approval','no'],true)?$_POST['transfer']:'no','note'=>sanitize_textarea_field(wp_unslash($_POST['note']??''))];
+                    $new_mode=isset($_POST['mode'])&&is_string($_POST['mode'])?sanitize_key(wp_unslash($_POST['mode'])):'rsvp';
+                    $new_transfer=isset($_POST['transfer'])&&is_string($_POST['transfer'])?sanitize_key(wp_unslash($_POST['transfer'])):'no';
+                    $p=['staff'=>$staff,'walk'=>isset($_POST['walk']),'auto'=>isset($_POST['auto']),'mode'=>in_array($new_mode,['ticket','rsvp','none'],true)?$new_mode:'rsvp','transfer'=>in_array($new_transfer,['yes','approval','no'],true)?$new_transfer:'no','note'=>sanitize_textarea_field(wp_unslash($_POST['note']??''))];
                     if($p['mode']==='ticket'&&$e->response_mode!=='rsvp')throw new RuntimeException('Select Attendance RSVP in Registration before enabling tickets.');
                     update_option('foa_admission_'.$id,$p,false);$msg='Admission settings saved.';
                 }elseif($action==='csv'){
@@ -126,14 +140,14 @@ trait FOA_Admission {
                 }else{
                     if($e->status!=='published')throw new RuntimeException('Publish the event before using live attendance tools.');
                     if($action==='scan'){
-                        $g=null;$code=strtoupper(trim(sanitize_text_field($_POST['code']??'')));
+                        $g=null;$code=strtoupper(trim((isset($_POST['code'])&&is_string($_POST['code'])?sanitize_text_field(wp_unslash($_POST['code'])):'')));
                         if($p['mode']==='ticket'&&strlen($code)===20)foreach($this->door_roster($id) as $row)if(hash_equals($this->ticket_code($row),$code)){$g=$row;break;}
                         if(!$g)throw new RuntimeException('Invalid, cancelled or wrong-event ticket.');
                         $gid=$g->id;$action='in';
                     }
                     if($action==='walk'){
                         if(!$p['walk']||($e->capacity>0&&$this->wl_blocked($e)))throw new RuntimeException('Walk-ins unavailable or event full.');
-                        $gid=$this->insert_seat($id,['first_name'=>sanitize_text_field(wp_unslash($_POST['first_name'])),'last_name'=>sanitize_text_field(wp_unslash($_POST['last_name'])),'email'=>sanitize_email(wp_unslash($_POST['email']))],true);
+                        $gid=$this->insert_seat($id,['first_name'=>(isset($_POST['first_name'])&&is_string($_POST['first_name'])?sanitize_text_field(wp_unslash($_POST['first_name'])):''),'last_name'=>(isset($_POST['last_name'])&&is_string($_POST['last_name'])?sanitize_text_field(wp_unslash($_POST['last_name'])):''),'email'=>(isset($_POST['email'])&&is_string($_POST['email'])?sanitize_email(wp_unslash($_POST['email'])):'')],true);
                         $g=$this->ticket_guest($id,$gid);$action='in';
                     }
                     if(!$g)throw new RuntimeException('Confirmed guest unavailable.');
@@ -161,14 +175,18 @@ trait FOA_Admission {
     }
     private function door_csv($id){
         nocache_headers();header('Content-Type: text/csv; charset=utf-8');header('Content-Disposition: attachment; filename="attendance-'.(int)$id.'.csv"');
-        $fp=fopen('php://output','w');
+        $fp=self::foa_open_csv_output(false);
         fputcsv($fp,['Name','Email','Source','Present','Arrival (site time)','Staff ID'],',','"','');
         foreach($this->door_roster($id) as $g){
             $in=get_option('foa_in_'.$id.'_'.$g->id);
             $row=[$this->ticket_name($g),$g->email,$g->invitation_source,$in?'Yes':'No',$in['time']??'',$in['user']??''];
             self::foa_write_row($fp,$row);
         }
-        fclose($fp);
+        self::foa_close_csv($fp);
+    }
+    private function door_form_open($id){
+        echo '<form method="post" action="'.esc_url($this->door_url($id)).'">';
+        wp_nonce_field('door_'.$id,'_wpnonce',false);
     }
     private function door_render($e,$p,$manager){
         $id=$e->id;$rows=$this->door_roster($id);$present=0;$walk=0;$arr=[];
@@ -181,35 +199,33 @@ trait FOA_Admission {
         $transfers=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$this->invitees_table} WHERE event_id=%d AND invitation_source='transfer'",$id));
         $this->admission_head('Attendance');
         echo '<p class="door-help">Check the event date before admitting guests. Scan a QR code, type the ticket number or search by name. A second scan shows the existing check-in. Ask a manager to reverse an error.</p>';
-        $nonce=wp_nonce_field('door_'.$id,'_wpnonce',false,false);
-        $form='<form method="post" action="'.esc_url($this->door_url($id)).'">'.$nonce;
         if($e->status!=='published')echo '<p role="status">Publish this event to activate tickets and check-in.</p>';
-        echo '<main><small>PROJECT FREEDOM OF ASSEMBLY</small><h1>'.esc_html($e->title).'</h1><p>'.esc_html($e->event_date.' · '.$this->format_event_time($e).' · '.$e->status).'</p>';
+        echo '<main><small>FREEDOM OF ASSEMBLY</small><h1>'.esc_html($e->title).'</h1><p>'.esc_html($e->event_date.' · '.$this->format_event_time($e).' · '.$e->status).'</p>';
         $notice=get_transient('foa_door_msg_'.get_current_user_id().'_'.$id);
         if($notice){delete_transient('foa_door_msg_'.get_current_user_id().'_'.$id);echo '<p role="status">'.esc_html($notice).'</p>';}
         if($manager){
-            echo '<a href="'.esc_url($this->admin_url_for('freedomofassembly-event',['event_id'=>$id])).'">← Event settings</a><details><summary>Admission settings &amp; staff access</summary>'.$form;
+            echo '<a href="'.esc_url($this->admin_url_for('freedomofassembly-event',['event_id'=>$id])).'">← Event settings</a><details><summary>Admission settings &amp; staff access</summary>'; $this->door_form_open($id);
             foreach(['mode'=>['Admission',['rsvp'=>'Registration without tickets','ticket'=>'Complimentary tickets','none'=>'No registration']],'transfer'=>['Ticket transfers',['no'=>'Non-transferable','approval'=>'Organizer approval','yes'=>'Allow transfers']]] as $k=>[$label,$choices]){
-                echo '<label>'.$label.' <select name="'.$k.'">';
-                foreach($choices as $value=>$name)echo '<option value="'.$value.'" '.selected($p[$k],$value,false).'>'.$name.'</option>';
+                echo '<label>'.esc_html($label).' <select name="'.esc_attr($k).'">';
+                foreach($choices as $value=>$name)echo '<option value="'.esc_attr($value).'" '.selected($p[$k],$value,false).'>'.esc_html($name).'</option>';
                 echo '</select></label>';
             }
-            foreach(['auto'=>'Include ticket link in RSVP confirmations','walk'=>'Allow managers to add walk-ins'] as $k=>$label)echo '<label><input name="'.$k.'" type="checkbox" '.checked($p[$k],true,false).'> '.$label.'</label>';
+            foreach(['auto'=>'Include ticket link in RSVP confirmations','walk'=>'Allow managers to add walk-ins'] as $k=>$label)echo '<label><input name="'.esc_attr($k).'" type="checkbox" '.checked($p[$k],true,false).'> '.esc_html($label).'</label>';
             $names=[];foreach($p['staff'] as $uid){$u=get_userdata($uid);if($u)$names[]=$u->user_login;}
             echo '<label>Admission instructions<textarea maxlength="400" name="note">'.esc_textarea($p['note']).'</textarea></label><label>Check-in staff · comma-separated WordPress usernames<input name="staff" value="'.esc_attr(implode(', ',$names)).'"></label><p>Share this page with assigned staff after saving. They sign in with their own WordPress accounts.</p><input readonly aria-label="Staff link" value="'.esc_attr($this->door_url($id)).'"><button name="op" value="save">Save admission settings</button></form></details>';
         }
         $total=count($rows);
         echo '<section class="stats">';
-        foreach(['Confirmed'=>$total,'Checked in'=>$present,$this->foa_event_is_past($e)?'No-shows':'Expected'=>$total-$present,'Attendance'=>($total?round(100*$present/$total):0).'%','Walk-ins'=>$walk,'Transfers'=>$transfers,'Places left'=>$e->capacity?max(0,$e->capacity-$total):'—'] as $label=>$val)echo '<div><strong>'.$val.'</strong>'.$label.'</div>';
+        foreach(['Confirmed'=>$total,'Checked in'=>$present,$this->foa_event_is_past($e)?'No-shows':'Expected'=>$total-$present,'Attendance'=>($total?round(100*$present/$total):0).'%','Walk-ins'=>$walk,'Transfers'=>$transfers,'Places left'=>$e->capacity?max(0,$e->capacity-$total):'—'] as $label=>$val)echo '<div><strong>'.esc_html($val).'</strong>'.esc_html($label).'</div>';
         echo '</section><div class="actions"><a href="'.esc_url($this->door_url($id)).'">Refresh roster</a><label><input type="checkbox" id="foa-refresh"> Auto-refresh every 20 seconds</label>';
-        if($manager)echo $form.'<button name="op" value="csv">Download CSV</button></form><button onclick="window.print()">Print roster</button>';
+        if($manager){$this->door_form_open($id); echo '<button name="op" value="csv">Download CSV</button></form><button onclick="window.print()">Print roster</button>';}
         echo '</div>';
-        if($p['mode']==='ticket')echo '<section class="tools"><button id="camera">Scan ticket</button><video hidden playsinline muted></video><p id="feedback" role="alert"></p>'.$form.'<input required id="manual" name="code" placeholder="Ticket code"><input type="hidden" name="op" value="scan"><button>Check in by code</button></form></section>';
-        if($manager&&$p['walk'])echo '<details><summary>Add walk-in</summary>'.$form.'<input required name="first_name" placeholder="First name"><input required name="last_name" placeholder="Last name"><input required type="email" name="email" placeholder="Email"><button name="op" value="walk">Add and check in</button></form></details>';
+        if($p['mode']==='ticket'){echo '<section class="tools"><button id="camera">Scan ticket</button><video hidden playsinline muted></video><p id="feedback" role="alert"></p>'; $this->door_form_open($id); echo '<input required id="manual" name="code" placeholder="Ticket code"><input type="hidden" name="op" value="scan"><button>Check in by code</button></form></section>';}
+        if($manager&&$p['walk']){echo '<details><summary>Add walk-in</summary>'; $this->door_form_open($id); echo '<input required name="first_name" placeholder="First name"><input required name="last_name" placeholder="Last name"><input required type="email" name="email" placeholder="Email"><button name="op" value="walk">Add and check in</button></form></details>';}
         echo '<input type="search" id="find" aria-label="Filter guests" placeholder="Search guests"><p>Arrival times use the WordPress site timezone.</p>';
         foreach($rows as $g){
             $in=$arr[$g->id];$request=get_option('foa_transfer_'.$id.'_'.$g->id);
-            echo '<article><div><strong>'.esc_html($this->ticket_name($g)).'</strong><br>'.esc_html($manager?$g->email:$this->masked_email($g->email)).'<br>'.esc_html($in?'Checked in · '.$in['time']:'Expected').'</div>'.$form.'<input type="hidden" name="gid" value="'.(int)$g->id.'">';
+            echo '<article><div><strong>'.esc_html($this->ticket_name($g)).'</strong><br>'.esc_html($manager?$g->email:$this->masked_email($g->email)).'<br>'.esc_html($in?'Checked in · '.$in['time']:'Expected').'</div>'; $this->door_form_open($id); echo '<input type="hidden" name="gid" value="'.(int)$g->id.'">';
             if(!$in)echo '<button name="op" value="in">Check in</button>';
             elseif($manager)echo '<button name="op" value="undo">Undo</button>';
             if($manager&&$p['mode']==='ticket'&&$e->status==='published'){

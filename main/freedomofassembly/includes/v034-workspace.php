@@ -39,7 +39,7 @@ trait FreedomOfAssembly_Workspace {
   $next_event=absint($_POST['foa_continue_event']??$event_id)?:$event_id;
   $tab=sanitize_key(wp_unslash($_POST['foa_settings_tab']??'details'));
   foreach($this->foa_nav_groups() as $links){
-   if(isset($links[$next]) && current_user_can($links[$next][1]) && $this->get_event($next_event) && $this->user_can_access_event(wp_get_current_user(),$next_event)) { $step=sanitize_key($_POST['foa_continue_step']??''); $steps=$this->foa_workflow_steps(); if(isset($steps[$step])&&$steps[$step][1]===$next) return $this->foa_workflow_url($next_event,$step,$args); if($next==='freedomofassembly-event' && in_array($tab,array('details','design','registration'),true)) $args['foa_tab']=$tab; return $this->admin_url_for($next,array_merge($args,array('event_id'=>$next_event))); }
+   if(isset($links[$next]) && current_user_can($links[$next][1]) && $this->get_event($next_event) && $this->user_can_access_event(wp_get_current_user(),$next_event)) { $step=(isset($_POST['foa_continue_step']) && is_string($_POST['foa_continue_step']) ? sanitize_key(wp_unslash($_POST['foa_continue_step'])) : ''); $steps=$this->foa_workflow_steps(); if(isset($steps[$step])&&$steps[$step][1]===$next) return $this->foa_workflow_url($next_event,$step,$args); if($next==='freedomofassembly-event' && in_array($tab,array('details','design','registration'),true)) $args['foa_tab']=$tab; return $this->admin_url_for($next,array_merge($args,array('event_id'=>$next_event))); }
   }
   $guided=$this->foa_next_after_save($event_id,$args); if($guided) return $guided;
   if($default==='freedomofassembly-event'){ $tab=sanitize_key(wp_unslash($_POST['foa_settings_tab']??'details')); if(in_array($tab,array('details','design','registration'),true)) $args['foa_tab']=$tab; }
@@ -79,7 +79,7 @@ trait FreedomOfAssembly_Workspace {
   return in_array($page,array('freedomofassembly-event','freedomofassembly-invitees','foa-sponsors','freedomofassembly-emails','freedomofassembly-reminders','freedomofassembly-reports','foa-review'),true);
  }
  public function foa_workspace_nav(){
-  $page=sanitize_key($_GET['page']??''); $groups=$this->foa_nav_groups(); $active=''; foreach($groups as $label=>$links) if(isset($links[$page]))$active=$label; if(!$active||!current_user_can(self::VIEW_CAPABILITY))return;
+  $page=(isset($_GET['page']) && is_string($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''); $groups=$this->foa_nav_groups(); $active=''; foreach($groups as $label=>$links) if(isset($links[$page]))$active=$label; if(!$active||!current_user_can(self::VIEW_CAPABILITY))return;
   $event=$this->active_event_id(); $context=$this->foa_event_context_page($page); $e=$context&&$event?$this->get_event($event):null;
   if($e && !$this->user_can_access_event(wp_get_current_user(),$event)) $e=null;
   echo '<div class="foa-workspace foa-workspace-compact"><nav class="foa-primary-nav" aria-label="Plugin sections">';
@@ -132,8 +132,8 @@ trait FreedomOfAssembly_Workspace {
   $ids=get_posts(array('post_type'=>'attachment','post_status'=>'inherit','meta_key'=>'_foa_starter_asset','meta_value'=>$name,'fields'=>'ids','numberposts'=>1));
   if($ids && wp_attachment_is_image($ids[0]) && is_file(get_attached_file($ids[0])))return (int)$ids[0];
   require_once ABSPATH.'wp-admin/includes/file.php';require_once ABSPATH.'wp-admin/includes/media.php';require_once ABSPATH.'wp-admin/includes/image.php';
-  $tmp=wp_tempnam($name);if(!$tmp||!copy($files[$name],$tmp)){if($tmp)@unlink($tmp);return 0;}
-  $id=media_handle_sideload(array('name'=>$name,'tmp_name'=>$tmp),0);if(is_wp_error($id)){@unlink($tmp);return 0;}
+  $tmp=wp_tempnam($name);if(!$tmp||!copy($files[$name],$tmp)){if($tmp)wp_delete_file($tmp);return 0;}
+  $id=media_handle_sideload(array('name'=>$name,'tmp_name'=>$tmp),0);if(is_wp_error($id)){wp_delete_file($tmp);return 0;}
   update_post_meta($id,'_foa_starter_asset',$name);update_post_meta($id,'_wp_attachment_image_alt',$this->foa_asset_info($name)['title']);return (int)$id;
  }
  private function foa_set_visual($event,$category,$mode){
@@ -149,7 +149,7 @@ trait FreedomOfAssembly_Workspace {
  }
  public function foa_apply_visual(){
   $this->require_admin();check_admin_referer('foa_apply_visual');$id=absint($_POST['event_id']??0);if(!$this->get_event($id)||!$this->user_can_access_event(wp_get_current_user(),$id)||!current_user_can('upload_files'))wp_die('Access denied');
-  $ok=$this->foa_set_visual($id,sanitize_key($_POST['category']??''),sanitize_key($_POST['mode']??''));
+  $ok=$this->foa_set_visual($id,(isset($_POST['category']) && is_string($_POST['category']) ? sanitize_key(wp_unslash($_POST['category'])) : ''),(isset($_POST['mode']) && is_string($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : ''));
   $args=array('freedomofassembly_message'=>$ok?'Visual template applied.':'Template could not be applied.','freedomofassembly_error'=>$ok?0:1); wp_safe_redirect($this->foa_next_after_save($id,$args)?:$this->admin_url_for('freedomofassembly-event',array_merge($args,array('event_id'=>$id,'foa_tab'=>'design'))));exit;
  }
  private function foa_visual_form($event){if(!current_user_can(self::CAPABILITY)||!current_user_can('upload_files'))return;

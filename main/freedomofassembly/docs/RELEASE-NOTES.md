@@ -1,3 +1,7 @@
+# Freedom of Assembly 1.0.1 — validation candidate
+
+Compliance-remediation candidate. Contextual escaping, selected SQL preparation, malformed-input guards, temporary file cleanup, CSV stream handling, nonce-protected form output, standalone ticket and preview assets, and WordPress.org metadata have been revised. No schema changes or new features are planned. This candidate has not passed a fresh PHP or Plugin Check run; do not install or publish ahead of validation.
+
 # Freedom of Assembly 1.0.0
 
 Feature-frozen v1.0.0 public distribution, following owner acceptance of the installation build. Existing tables, settings, supported legacy identifiers, user assignments, media and demo data are retained. No schema migration or demo reimport is planned for this upgrade. Back up before replacing the active plugin.

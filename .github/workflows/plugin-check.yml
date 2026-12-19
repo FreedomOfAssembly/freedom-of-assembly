@@ -1,0 +1,22 @@
+name: WordPress Plugin Check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plugin-repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan the distributable plugin (Plugin Repo)
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: './main/freedomofassembly'
+          categories: |
+            plugin_repo
+          ignore-warnings: 'false'
+          ignore-errors: 'false'
+          strict: 'true'
